@@ -1,0 +1,55 @@
+<Window x:Class="DesktopSearch.FloatingSearchBall"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopSearch"
+        Title="DesktopQuery 悬浮球" Width="64" Height="64" ResizeMode="NoResize" WindowStyle="None"
+        Background="Transparent" AllowsTransparency="True" ShowInTaskbar="False" ShowActivated="False"
+        Topmost="True" WindowStartupLocation="Manual" UseLayoutRounding="True"
+        PreviewMouseLeftButtonDown="BeginBallDrag" PreviewMouseMove="DragBall">
+    <Window.Resources>
+        <Style x:Key="FloatingBallSurface" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Paper}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="CornerRadius" Value="23" />
+        </Style>
+    </Window.Resources>
+    <Button x:Name="BallButton" Click="TogglePanelClick"
+            MouseEnter="BallHoverChanged" MouseLeave="BallHoverChanged"
+            AutomationProperties.Name="DesktopQuery 悬浮球" ToolTip="单击搜索 / 双击主界面 / 拖到文件夹搜目录 / 按住 Ctrl 拖动截图"
+            ToolTipService.InitialShowDelay="480" ToolTipService.ShowDuration="2600">
+        <Button.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="打开主窗口" Click="MainWindowClick" />
+                <MenuItem Header="快捷搜索" Click="QuickSearchClick" />
+                <MenuItem Header="智能截图（按住 Ctrl 拖动）" Click="ScreenshotClick" />
+                <MenuItem Header="截图历史…" Click="ScreenshotHistoryClick" />
+                <MenuItem Header="隐藏 / 恢复全部贴图" Click="TogglePinsClick" />
+                <MenuItem x:Name="BallRecordMenuItem" Header="开始录屏" Click="ToggleRecordClick" />
+                <MenuItem Header="关闭悬浮球" Click="HideBallClick" />
+                <Separator />
+                <MenuItem Header="退出程序" Click="ExitClick" />
+            </ContextMenu>
+        </Button.ContextMenu>
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </ControlTemplate>
+        </Button.Template>
+        <Grid Width="46" Height="46" RenderTransformOrigin=".5,.5">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="BallScale" />
+            </Grid.RenderTransform>
+            <Border CornerRadius="23" Background="{StaticResource Paper}" IsHitTestVisible="False" CacheMode="BitmapCache">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity=".22" />
+                </Border.Effect>
+            </Border>
+            <Border x:Name="BallSurface" Width="46" Height="46"
+                    Style="{StaticResource FloatingBallSurface}" Opacity=".98">
+                <Image Source="{StaticResource DesktopQueryMark}" Width="30" Height="30"
+                       RenderOptions.BitmapScalingMode="HighQuality" IsHitTestVisible="False" />
+            </Border>
+        </Grid>
+    </Button>
+</Window>

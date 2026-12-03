@@ -1,0 +1,27 @@
+# Build & publish outputs
+bin/
+obj/
+release/
+dist/
+publish/
+DesktopQuery-Setup-*.exe
+
+# IDE & local tooling
+.vs/
+.vscode/
+.idea/
+.codegraph/
+.backup/
+*.user
+*.suo
+*.log
+
+# Local database & runtime files
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Internal dev notes (excluded from public repo)
+AGENTS.md
+PROJECT_MAP.md

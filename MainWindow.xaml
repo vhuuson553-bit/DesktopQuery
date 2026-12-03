@@ -1,0 +1,1795 @@
+<Window x:Class="DesktopSearch.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopSearch"
+        Title="DesktopQuery" Width="1120" Height="740" MinWidth="760" MinHeight="510"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Paper}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI" FontSize="14"
+        Foreground="{StaticResource Ink}" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Icon="Assets/DesktopSearch.ico"
+        TextOptions.TextFormattingMode="Display" PreviewKeyDown="WindowKeyDown" PreviewMouseWheel="WindowMouseWheel"
+        PreviewMouseLeftButtonDown="WindowPreviewMouseLeftButtonDown" StateChanged="WindowStateChanged">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="48" CornerRadius="0" GlassFrameThickness="0,0,0,1"
+                      ResizeBorderThickness="6" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource Secondary}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ChromeSurface" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChromeSurface" Property="Background" Value="{StaticResource Hover}" />
+                                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ChromeSurface" Property="Background" Value="{StaticResource Track}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CaptionCloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ChromeSurface" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChromeSurface" Property="Background" Value="#E81123" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ChromeSurface" Property="Background" Value="#C42B1C" />
+                                <Setter Property="Foreground" Value="White" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SearchRowActions" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Hidden" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RunningCardActions" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Hidden" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=GroupBox}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=GroupBox}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <MultiDataTrigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.12"
+                                                 FillBehavior="Stop" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </MultiDataTrigger.EnterActions>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="RunningCardTemplate">
+            <GroupBox x:Name="RunningCardSurface" Padding="12,11"
+                    Background="{DynamicResource Card}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                    Focusable="True" AutomationProperties.Name="{Binding AccessibleName}"
+                    ContextMenuOpening="RunningCardMenuOpening" MouseLeftButtonDown="RunningCardMouseDown" KeyDown="RunningCardKeyDown">
+                <GroupBox.Template>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Border x:Name="RunningBorder" CornerRadius="14" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                ClipToBounds="True" local:TiltParallax.IsEnabled="True">
+                            <Grid Background="Transparent">
+                                <ContentPresenter Margin="{TemplateBinding Padding}" />
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </GroupBox.Template>
+                <GroupBox.ContextMenu><ContextMenu /></GroupBox.ContextMenu>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="30" />
+                        <RowDefinition Height="20" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="24" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="RunningIconFallback" Visibility="Collapsed" CornerRadius="8"
+                                Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <TextBlock Text="{Binding Initial}" Foreground="{StaticResource Secondary}" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Image Source="{Binding App.Icon}" Width="30" Height="30" Stretch="Uniform" />
+                        <TextBlock Grid.Column="1" Text="{Binding App.Name}" Foreground="{DynamicResource CardInk}"
+                                   Margin="8,0" VerticalAlignment="Center"
+                                   FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="RunningStatusDot" Width="7" Height="7" Margin="0,0,5,0"
+                                     VerticalAlignment="Center" Fill="{StaticResource RunningGreen}" />
+                            <TextBlock x:Name="RunningStatusText" Text="{Binding Status}"
+                                       Foreground="{DynamicResource CardMuted}" FontSize="11" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Grid.Row="1" Text="{Binding WindowTitle}" Foreground="{DynamicResource CardMuted}" FontSize="11.5"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <Grid Grid.Row="2" VerticalAlignment="Center" Margin="0,3,0,2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="1.25*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <DockPanel Margin="0,0,0,3">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CpuText}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource CardInk}" />
+                                <TextBlock Text="CPU" Foreground="{DynamicResource CardMuted}" FontSize="11" />
+                            </DockPanel>
+                            <Border Height="3.5" CornerRadius="1.75" Background="{StaticResource Track}" ClipToBounds="True">
+                                <Border Background="{DynamicResource Accent}" CornerRadius="1.75"
+                                        HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding CpuBarRatio}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <DockPanel Margin="0,0,0,3">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding MemoryDetailText}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource CardInk}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="内存" Foreground="{DynamicResource CardMuted}" FontSize="11" Margin="0,0,4,0" />
+                            </DockPanel>
+                            <Border Height="3.5" CornerRadius="1.75" Background="{StaticResource Track}" ClipToBounds="True">
+                                <Border Background="{DynamicResource Accent}" CornerRadius="1.75"
+                                        HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding MemoryBarRatio}" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    <DockPanel Grid.Row="3" LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Style="{StaticResource RunningCardActions}">
+                            <Button Content="定位" Style="{StaticResource InlineActionButton}" Foreground="{DynamicResource CardInk}"
+                                    IsEnabled="{Binding CanReveal}" Click="RunningRevealClick" ToolTip="打开文件所在位置" />
+                            <Button Content="结束" Style="{StaticResource InlineActionButton}" Foreground="{DynamicResource CardInk}"
+                                    Click="RunningEndClick" ToolTip="结束任务" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding CardFooter}" Foreground="{DynamicResource CardMuted}" FontSize="11"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </Grid>
+            </GroupBox>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="RunningCardSurface" Property="IsMouseOver" Value="True">
+                    <Setter TargetName="RunningCardSurface" Property="Background" Value="{DynamicResource CardHover}" />
+                    <Setter TargetName="RunningCardSurface" Property="BorderBrush" Value="{StaticResource Track}" />
+                </Trigger>
+                <Trigger SourceName="RunningCardSurface" Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter TargetName="RunningCardSurface" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                </Trigger>
+                <DataTrigger Binding="{Binding App.Icon}" Value="{x:Null}">
+                    <Setter TargetName="RunningIconFallback" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Minimized">
+                    <Setter TargetName="RunningStatusDot" Property="Fill" Value="{StaticResource RunningAmber}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Background">
+                    <Setter TargetName="RunningStatusDot" Property="Fill" Value="{StaticResource Secondary}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Tray">
+                    <Setter TargetName="RunningStatusDot" Property="Fill" Value="{StaticResource RunningTrayBlue}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="DesktopTileTemplate">
+                <StackPanel VerticalAlignment="Center">
+                    <local:EntryIcon DesktopItem="{Binding}" Width="42" Height="42" />
+                    <TextBlock x:Name="DesktopTileTitle" Text="{Binding Name}" Foreground="{DynamicResource CardInk}"
+                               Margin="0,6,0,0" FontWeight="SemiBold" FontSize="13"
+                               TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="DesktopTileType" Text="{Binding Type}" Foreground="{DynamicResource CardMuted}"
+                               Margin="0,2,0,0" FontSize="11.5"
+                               TextAlignment="Center" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Type}" Value="文件夹">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="DesktopTileTitle" Property="Foreground" Value="{StaticResource Ink}" />
+                    <Setter TargetName="DesktopTileType" Property="Foreground" Value="{StaticResource Secondary}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <Style x:Key="DesktopTileItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="ToolTip" Value="{Binding Name}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="TileSurface" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                                Background="{DynamicResource Card}" CornerRadius="14" ClipToBounds="True"
+                                local:TiltParallax.IsEnabled="True">
+                            <Grid Background="Transparent">
+                                <ContentPresenter Margin="10,8" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="{DynamicResource CardHover}" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush" Value="{StaticResource Track}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ItemsPanelTemplate x:Key="TileWrapPanel">
+            <local:FluidTilePanel MinItemWidth="142" ItemHeight="108" Spacing="10" />
+        </ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="TileStackPanel">
+            <StackPanel />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="DesktopListTemplate">
+            <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="10,7" MinHeight="42">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="74" />
+                        <ColumnDefinition Width="104" />
+                    </Grid.ColumnDefinitions>
+                    <local:EntryIcon DesktopItem="{Binding}" Width="24" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                    <Border Grid.Column="2" VerticalAlignment="Center" Margin="0,0,10,0"
+                            Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                            CornerRadius="6" Padding="7,2">
+                        <TextBlock Text="{Binding Type}" FontSize="11" Foreground="{StaticResource Secondary}" />
+                    </Border>
+                    <TextBlock Grid.Column="3" Text="{Binding SizeText}" Style="{StaticResource Muted}"
+                               VerticalAlignment="Center" TextAlignment="Right" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="4" Text="{Binding ModifiedText}" Style="{StaticResource Muted}"
+                               VerticalAlignment="Center" TextAlignment="Right" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <Style x:Key="DesktopListItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="ToolTip" Value="{Binding Name}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="RowSurface" Background="Transparent" CornerRadius="8" Margin="0,1">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Stretch">
+                                    <ContentPresenter.RenderTransform>
+                                        <TranslateTransform x:Name="RowSlide" X="0" />
+                                    </ContentPresenter.RenderTransform>
+                                </ContentPresenter>
+                                <Border x:Name="RowSelectionMark" Width="3" CornerRadius="1.5" HorizontalAlignment="Left"
+                                        Margin="0,7" Background="{DynamicResource Accent}" Visibility="Collapsed"
+                                        IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowSurface" Property="Background" Value="{StaticResource Hover}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="RowSlide" Storyboard.TargetProperty="X" To="3" Duration="0:0:0.11">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="RowSlide" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                <Setter TargetName="RowSelectionMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="FavoriteTileTemplate">
+            <Grid>
+                <Button x:Name="FavoriteTileButton" Style="{StaticResource TileButton}"
+                        MouseDoubleClick="OpenTile" KeyDown="OpenItemKey" ContextMenuOpening="TileContextOpening"
+                        AutomationProperties.Name="{Binding Title}" ToolTip="{Binding ToolTip}">
+                    <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                    <StackPanel>
+                        <local:EntryIcon Entry="{Binding File}" IsFolder="{Binding IsFolder}" Width="46" Height="46" />
+                        <TextBlock x:Name="FavoriteTileTitle" Text="{Binding Title}" Foreground="{DynamicResource CardInk}"
+                                   Margin="0,7,0,0" FontWeight="SemiBold" FontSize="13"
+                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="FavoriteTileDetail" Text="{Binding Detail}" Foreground="{DynamicResource CardMuted}"
+                                   Margin="0,2,0,0" FontSize="11.5"
+                                   TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Button>
+                <Button Width="29" Height="29" MinHeight="0" Padding="0" Margin="0,5,5,0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                        ToolTip="更多操作" AutomationProperties.Name="更多操作"
+                        Style="{StaticResource QuietButton}" Click="TileMenuClick">
+                    <local:SvgIcon Glyph="more" Width="17" Height="17" IsHitTestVisible="False" />
+                </Button>
+            </Grid>
+            <DataTemplate.Triggers>
+                <Trigger SourceName="FavoriteTileButton" Property="IsPressed" Value="True">
+                    <Setter TargetName="FavoriteTileTitle" Property="Foreground" Value="{StaticResource Ink}" />
+                    <Setter TargetName="FavoriteTileDetail" Property="Foreground" Value="{StaticResource Secondary}" />
+                </Trigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <DataTemplate x:Key="RecentTemplate">
+            <Border Margin="0,1">
+                <Button Style="{StaticResource QuietButton}" HorizontalContentAlignment="Stretch" Padding="9,6"
+                        MouseDoubleClick="OpenRecent" KeyDown="OpenItemKey" ContextMenuOpening="RecentContextOpening" AutomationProperties.Name="{Binding File.DisplayName}">
+                    <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="44" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:EntryIcon Entry="{Binding File}" Width="34" Height="34" HorizontalAlignment="Left" />
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding File.DisplayName}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding File.Location}" Style="{StaticResource Muted}" FontSize="11.5" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding When}" VerticalAlignment="Center" Style="{StaticResource Muted}" />
+                    </Grid>
+                </Button>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="RecentGroupTemplate">
+            <StackPanel Margin="0,0,0,10">
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Muted}" FontWeight="SemiBold" Margin="9,2,0,4" />
+                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource RecentTemplate}" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="SearchRowTemplate">
+            <Grid>
+                <Border Background="{StaticResource Inset}" Padding="12,5" Visibility="{Binding GroupVisibility}">
+                    <TextBlock Text="{Binding Group}" Foreground="{StaticResource Secondary}" FontWeight="SemiBold" FontSize="11.5" />
+                </Border>
+                <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1"
+                        Padding="12,6" MinHeight="52" Visibility="{Binding HitVisibility}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="44" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <local:EntryIcon Entry="{Binding Hit.File}" Width="34" Height="34" HorizontalAlignment="Left" />
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                            <local:MatchTitle Match="{Binding Title}" FontWeight="SemiBold" FontSize="13"
+                                              TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Hit.File.Location}" Style="{StaticResource Muted}" FontSize="11.5"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Hit.File.Path}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                            <TextBlock Text="{Binding Hit.File.QuickMeta}" FontSize="11" Foreground="{StaticResource Secondary}"
+                                       Opacity="0.82" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Hit.File.QuickMeta}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Border VerticalAlignment="Center"
+                                    Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                                    CornerRadius="6" Padding="7,2">
+                                <TextBlock Text="{Binding Hit.File.FileType}" FontSize="11" Foreground="{StaticResource Secondary}" />
+                            </Border>
+                        </StackPanel>
+                        <Grid Grid.Column="3" Margin="4,0,0,0">
+                            <StackPanel x:Name="SearchRowActionPanel" Orientation="Horizontal" VerticalAlignment="Center"
+                                        Style="{StaticResource SearchRowActions}">
+                                <Button Style="{StaticResource InlineActionButton}" Padding="0" Width="30" Height="30"
+                                        ToolTip="打开所在位置" AutomationProperties.Name="打开所在位置" Click="RevealSearchHit">
+                                    <local:SvgIcon Glyph="folder" Width="16" Height="16" IsHitTestVisible="False" />
+                                </Button>
+                                <Button Padding="0" Width="30" Height="30" ToolTip="{Binding FavoriteHint}"
+                                        AutomationProperties.Name="{Binding FavoriteHint}" Click="FavoriteSearchHit">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource InlineActionButton}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <local:SvgIcon Glyph="star" Width="16" Height="16" IsHitTestVisible="False" Filled="{Binding IsFavorite}" />
+                                </Button>
+                            </StackPanel>
+                            <local:SvgIcon x:Name="SearchSavedMark" Glyph="star" Width="14" Height="14" Filled="True"
+                                           Foreground="{DynamicResource Accent}" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" Margin="0,0,8,0" Visibility="Collapsed" IsHitTestVisible="False" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+            <DataTemplate.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsFavorite}" Value="True" />
+                        <Condition Binding="{Binding Visibility, ElementName=SearchRowActionPanel}" Value="Hidden" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="SearchSavedMark" Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <Style x:Key="ResultItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ResultSurface" Background="Transparent" CornerRadius="8" Margin="4,1">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Stretch">
+                                    <ContentPresenter.RenderTransform>
+                                        <TranslateTransform x:Name="ResultSlide" X="0" />
+                                    </ContentPresenter.RenderTransform>
+                                </ContentPresenter>
+                                <Border x:Name="ResultSelectionMark" Width="3" CornerRadius="1.5" HorizontalAlignment="Left"
+                                        Margin="0,7" Background="{DynamicResource Accent}" Visibility="Collapsed"
+                                        IsHitTestVisible="False" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ResultSurface" Property="Background" Value="{StaticResource Hover}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ResultSlide" Storyboard.TargetProperty="X" To="3" Duration="0:0:0.11">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="ResultSlide" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ResultSurface" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                <Setter TargetName="ResultSelectionMark" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                    <Setter Property="Focusable" Value="False" />
+                    <Setter Property="IsHitTestVisible" Value="False" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="RootLayout">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SidebarColumn" Width="212" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 统一常驻顶部标题栏（参考 magpie：左上角固定锚点，收起侧栏时顶部横向导航无缝变形浮现） -->
+        <Border x:Name="UnifiedHeaderBar" Grid.Row="0" Grid.ColumnSpan="2"
+                Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,0,1"
+                Panel.ZIndex="15">
+            <Grid Margin="12,0,132,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧固定品牌锚点：展开/收起侧栏时纹丝不动 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource QuietButton}" Width="30" Height="30" MinHeight="30" Padding="0"
+                            Click="ToggleSidebarClick" ToolTip="收起 / 展开侧边栏" AutomationProperties.Name="收起或展开侧边栏"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,8,0">
+                        <Path Data="M 2,3 H 14 A 1.5,1.5 0 0 1 15.5,4.5 V 11.5 A 1.5,1.5 0 0 1 14,13 H 2 A 1.5,1.5 0 0 1 0.5,11.5 V 4.5 A 1.5,1.5 0 0 1 2,3 Z M 5.5,3 V 13"
+                              Stroke="{StaticResource Secondary}" StrokeThickness="1.3" Fill="Transparent"
+                              Width="16" Height="16" Stretch="Uniform" />
+                    </Button>
+                    <Image Source="Assets/DesktopSearch.png" Width="22" Height="22"
+                           RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center" />
+                    <TextBlock Text="DesktopQuery" FontSize="14.5" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+
+                <!-- 中间动态区：侧栏展开时显示面包屑，侧栏收起时平滑浮现横向导航 -->
+                <Grid Grid.Column="1" Margin="18,0,8,0" ClipToBounds="True">
+                    <TextBlock x:Name="HeaderBreadcrumb" Text="首页" FontSize="13.5" FontWeight="Medium"
+                               Foreground="{StaticResource Secondary}" VerticalAlignment="Center"
+                               HorizontalAlignment="Left" Margin="12,0,0,0" IsHitTestVisible="False">
+                        <TextBlock.RenderTransform>
+                            <TranslateTransform x:Name="HeaderBreadcrumbSlide" X="0" />
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+
+                    <ScrollViewer x:Name="TopCompactNavHost" VerticalScrollBarVisibility="Disabled"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalAlignment="Center"
+                                  HorizontalAlignment="Center" Visibility="Collapsed" Opacity="0"
+                                  WindowChrome.IsHitTestVisibleInChrome="True" RenderTransformOrigin="0.5,0.5">
+                        <ScrollViewer.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="TopBarScale" ScaleX="1" ScaleY="1" />
+                                <TranslateTransform x:Name="TopBarSlide" X="0" Y="0" />
+                            </TransformGroup>
+                        </ScrollViewer.RenderTransform>
+                        <Border Background="{StaticResource Paper}" BorderBrush="#E4E4E7" BorderThickness="1"
+                                CornerRadius="18" Padding="3" VerticalAlignment="Center">
+                            <Grid x:Name="TopNavGrid" VerticalAlignment="Center">
+                                <local:GooeyNavTrack x:Name="TopGooeyTrack" Panel.ZIndex="0" VerticalAlignment="Center" />
+                                <StackPanel x:Name="TopNavPanel" Orientation="Horizontal" VerticalAlignment="Center" Panel.ZIndex="1">
+                                    <Button x:Name="TopHomeNav" Style="{StaticResource TopGooeyNavButton}" Content="首页" Click="HomeClick" />
+                                    <Button x:Name="TopRunningNav" Style="{StaticResource TopGooeyNavButton}" Content="运行中" Click="RunningClick" />
+                                    <Button x:Name="TopFavoritesNav" Style="{StaticResource TopGooeyNavButton}" Content="收藏夹" Click="FavoritesClick" />
+                                    <Button x:Name="TopRecentNav" Style="{StaticResource TopGooeyNavButton}" Content="最近打开" Click="RecentClick" />
+                                    <Button x:Name="TopDownloadsNav" Style="{StaticResource TopGooeyNavButton}" Content="Downloads" Click="DownloadsClick" />
+                                    <Button x:Name="TopRecordingsNav" Style="{StaticResource TopGooeyNavButton}" Content="录屏" Click="RecordingsClick" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- 右侧快捷设置图标（侧栏收起时平滑浮现） -->
+                <Button x:Name="TopSettingsNav" Grid.Column="2" Style="{StaticResource QuietButton}"
+                        Width="32" Height="32" MinHeight="32" Padding="0" Margin="4,0,4,0"
+                        Click="SettingsClick" ToolTip="设置" AutomationProperties.Name="设置"
+                        WindowChrome.IsHitTestVisibleInChrome="True" VerticalAlignment="Center"
+                        Visibility="Collapsed" Opacity="0">
+                    <local:SvgIcon Glyph="settings" Width="16" Height="16" IsHitTestVisible="False" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <Border x:Name="SidebarBorder" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                HorizontalAlignment="Left" Width="212" Panel.ZIndex="12"
+                Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}" BorderThickness="0,0,1,0"
+                ClipToBounds="True">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="SidebarSlide" X="0" />
+            </Border.RenderTransform>
+            <Grid x:Name="SidebarHost" Width="212" ClipToBounds="True">
+                <!-- Magpie 同款：整块白色浮动胶囊卡片滑块（垫在导航按钮背后平滑滑动） -->
+                <Canvas x:Name="NavIndicatorLayer" IsHitTestVisible="False" Panel.ZIndex="0">
+                    <Border x:Name="NavActiveIndicator" Width="184" Height="38" CornerRadius="9"
+                            Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+                            Opacity="0" CacheMode="BitmapCache">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.06" Color="Black" />
+                        </Border.Effect>
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="NavIndicatorTranslate" X="0" Y="0" />
+                        </Border.RenderTransform>
+                    </Border>
+                </Canvas>
+                <DockPanel Panel.ZIndex="1">
+                    <Border DockPanel.Dock="Bottom" Margin="12,0,12,10" BorderBrush="{StaticResource Divider}"
+                            BorderThickness="0,1,0,0" Padding="0,5,0,0">
+                        <Button x:Name="SettingsNav" Style="{StaticResource NavButton}" Click="SettingsClick" AutomationProperties.Name="设置">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="settings" />
+                                <TextBlock Text="设置" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Border>
+                    <ScrollViewer x:Name="NavigationScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Padding="14,10,14,10" ScrollChanged="NavigationScrollChanged">
+                    <StackPanel>
+                        <Button x:Name="HomeNav" Style="{StaticResource NavButton}" Click="HomeClick" AutomationProperties.Name="首页">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="home" /><TextBlock Text="首页" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="RunningNav" Style="{StaticResource NavButton}" Click="RunningClick" AutomationProperties.Name="运行中">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="pulse" /><TextBlock Text="运行中" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="FavoritesNav" Style="{StaticResource NavButton}" Click="FavoritesClick" AutomationProperties.Name="收藏夹">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="favorites" /><TextBlock Text="收藏夹" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="RecentNav" Style="{StaticResource NavButton}" Click="RecentClick" AutomationProperties.Name="最近打开">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="recent" /><TextBlock Text="最近打开" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="DownloadsNav" Style="{StaticResource NavButton}" Click="DownloadsClick" AutomationProperties.Name="Downloads">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="download" /><TextBlock Text="Downloads" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="RecordingsNav" Style="{StaticResource NavButton}" Click="RecordingsClick" AutomationProperties.Name="录屏">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="video" /><TextBlock Text="录屏" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Border Height="1" Background="{StaticResource Border}" Margin="7,10,7,8" />
+                        <StackPanel x:Name="FolderNav" />
+                    </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </Border>
+        <!-- 共享元素飞行变形覆盖层（侧边栏收起/展开时，导航项与激活胶囊跨区斜向飞行） -->
+        <Canvas x:Name="NavMorphLayer" Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2"
+                Panel.ZIndex="40" IsHitTestVisible="False" Visibility="Collapsed" ClipToBounds="True" />
+
+        <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Panel.ZIndex="30">
+            <Button Style="{StaticResource CaptionButton}" Click="MinimizeWindowClick"
+                    ToolTip="最小化" AutomationProperties.Name="最小化">
+                <Path Data="M 0,5 L 10,5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                      StrokeThickness="1.2" Width="10" Height="10" />
+            </Button>
+            <Button Style="{StaticResource CaptionButton}" Click="MaximizeWindowClick"
+                    ToolTip="最大化" AutomationProperties.Name="最大化">
+                <Path x:Name="MaximizeGlyph" Data="M 0.5,0.5 L 9.5,0.5 L 9.5,9.5 L 0.5,9.5 Z"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                      StrokeThickness="1.2" Width="10" Height="10" />
+            </Button>
+            <Button Style="{StaticResource CaptionCloseButton}" Click="CloseWindowClick"
+                    ToolTip="关闭" AutomationProperties.Name="关闭">
+                <Path Data="M 1,1 L 9,9 M 9,1 L 1,9"
+                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                      StrokeThickness="1.2" Width="10" Height="10" />
+            </Button>
+        </StackPanel>
+        <Grid x:Name="MainContentHost" Grid.Row="1" Grid.Column="1" Margin="28,16,28,0">
+            <Grid.RenderTransform>
+                <TranslateTransform x:Name="MainContentSlide" X="0" />
+            </Grid.RenderTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" MinHeight="32" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Margin="0,0,0,20">
+                <DockPanel LastChildFill="True">
+                    <Button x:Name="FloatingToggle" DockPanel.Dock="Right" Style="{StaticResource FloatingToggleButton}" Content="悬浮球"
+                            Margin="10,0,0,0" Click="FloatingToggleClick" AutomationProperties.Name="显示或隐藏悬浮球" />
+                    <Border x:Name="SearchFrame" Height="52" CornerRadius="12" Background="{StaticResource Paper}"
+                            BorderThickness="1" MouseLeftButtonDown="SearchFrameClick">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="BorderBrush" Value="{StaticResource Border}" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        <Setter Property="Effect">
+                                            <Setter.Value>
+                                                <DropShadowEffect Color="#000000" BlurRadius="6" ShadowDepth="0" Opacity=".08" />
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid Margin="16,0,8,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="34" />
+                            </Grid.ColumnDefinitions>
+                            <local:SvgIcon Style="{StaticResource NavIcon}" Glyph="search" Foreground="{StaticResource Secondary}" />
+                            <TextBlock x:Name="SearchHint" Grid.Column="1" Text="搜索文件、文件夹或软件"
+                                       FontSize="15" Foreground="{StaticResource Secondary}" VerticalAlignment="Center"
+                                       IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, ElementName=SearchFrame}" Value="True">
+                                                <Setter Property="Opacity" Value=".9" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="15" VerticalContentAlignment="Center"
+                                     Padding="0" BorderThickness="0" Background="Transparent" MaxLength="240"
+                                     Foreground="{StaticResource Ink}" AutomationProperties.Name="搜索文件、文件夹或软件"
+                                     TextChanged="QueryChanged" />
+                            <Button x:Name="ClearQuery" Grid.Column="2" Style="{StaticResource QuietButton}"
+                                    Padding="0" MinHeight="32" Height="32" Click="ClearSearchClick"
+                                    AutomationProperties.Name="清除搜索" Visibility="Collapsed">
+                                <local:SvgIcon Glyph="close" Width="16" Height="16" IsHitTestVisible="False" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+                <DockPanel Margin="0,9,2,0" LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox x:Name="DownloadsSearchToggle" Style="{StaticResource SearchScopeSwitch}"
+                                  Margin="0,0,6,0" Content="Downloads" Click="DownloadsSearchToggleClick"
+                                  ToolTip="同时搜索 Downloads 文件夹" AutomationProperties.Name="同时搜索 Downloads 文件夹" />
+                        <CheckBox x:Name="FullDiskToggle" Style="{StaticResource SearchScopeSwitch}" Content="全盘"
+                                  Click="FullDiskToggleClick" ToolTip="全盘搜索" AutomationProperties.Name="全盘搜索" />
+                    </StackPanel>
+                    <TextBlock x:Name="SearchScopeText" Style="{StaticResource Muted}" Margin="12,0,0,0"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </StackPanel>
+
+            <ScrollViewer x:Name="HomePane" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,4,6,16">
+                    <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                        <Button x:Name="DesktopClassifyButton" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}"
+                                Margin="9,0,0,0" Content="一键归类" ToolTip="右键查看归类历史"
+                                ToolTipService.InitialShowDelay="120" ToolTipService.ShowDuration="5000"
+                                Click="DesktopClassifyClick" ContextMenuOpening="DesktopClassifyContextOpening">
+                            <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
+                        </Button>
+                        <Button x:Name="DesktopFoldButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}"
+                                Width="32" MinHeight="32" Padding="0" Margin="6,0,0,0" Click="DesktopFoldClick">
+                            <local:SvgIcon x:Name="DesktopFoldIcon" Glyph="chevron-down" Width="16" Height="16"
+                                           IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                                <local:SvgIcon.RenderTransform>
+                                    <RotateTransform x:Name="DesktopFoldRotate" Angle="0" />
+                                </local:SvgIcon.RenderTransform>
+                            </local:SvgIcon>
+                        </Button>
+                        <TextBlock x:Name="DesktopCount" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="桌面" Style="{StaticResource HomeSectionTitle}" />
+                    </DockPanel>
+                    <ListBox x:Name="DesktopTiles" ItemTemplate="{StaticResource DesktopTileTemplate}"
+                             ItemContainerStyle="{StaticResource DesktopTileItem}" Background="Transparent" BorderThickness="0"
+                             SelectionMode="Extended" SelectionChanged="ManagedSelectionChanged" MouseDoubleClick="DesktopTileDoubleClick"
+                             ContextMenuOpening="DesktopTileContextOpening" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="桌面项目">
+                        <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><local:FluidTilePanel MinItemWidth="142" ItemHeight="108" Spacing="10" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    </ListBox>
+                    <Border x:Name="DesktopEmpty" Style="{StaticResource EmptyPanel}">
+                        <StackPanel>
+                            <local:SvgIcon Glyph="home" Style="{StaticResource EmptyPanelIcon}" />
+                            <TextBlock x:Name="DesktopEmptyTitle" Text="正在读取桌面…" Style="{StaticResource EmptyPanelText}" />
+                            <TextBlock x:Name="DesktopEmptyDetail" Text="桌面上的项目会显示在这里。" Style="{StaticResource EmptyPanelDetail}" />
+                        </StackPanel>
+                    </Border>
+                    <DockPanel Margin="0,22,0,10" LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Click="FavoritesClick"
+                                Content="查看收藏夹  ›" Foreground="{DynamicResource Accent}" Margin="9,0,0,0" />
+                        <TextBlock x:Name="HomePinnedCount" DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                        <TextBlock Text="常用收藏" Style="{StaticResource HomeSectionTitle}" />
+                    </DockPanel>
+                    <ItemsControl x:Name="PinnedTiles" ItemTemplate="{StaticResource FavoriteTileTemplate}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:FluidTilePanel MinItemWidth="150" ItemHeight="120" Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Border x:Name="PinnedEmpty" Style="{StaticResource EmptyPanel}">
+                        <StackPanel>
+                            <local:SvgIcon Glyph="star" Style="{StaticResource EmptyPanelIcon}" />
+                            <TextBlock Text="还没有固定收藏" Style="{StaticResource EmptyPanelText}" />
+                            <TextBlock Text="在搜索结果中收藏，再从收藏夹菜单固定到首页。" Style="{StaticResource EmptyPanelDetail}" />
+                        </StackPanel>
+                    </Border>
+                    <DockPanel Margin="0,22,0,10">
+                        <TextBlock x:Name="HomeRecentCount" DockPanel.Dock="Right" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                        <TextBlock Text="最近打开" Style="{StaticResource HomeSectionTitle}" />
+                    </DockPanel>
+                    <Border x:Name="RecentEmpty" Style="{StaticResource EmptyPanel}">
+                        <StackPanel>
+                            <local:SvgIcon Glyph="recent" Style="{StaticResource EmptyPanelIcon}" />
+                            <TextBlock Text="还没有打开记录" Style="{StaticResource EmptyPanelText}" />
+                            <TextBlock Text="通过 DesktopQuery 打开的文档和软件会显示在这里。" Style="{StaticResource EmptyPanelDetail}" />
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl x:Name="RecentList" ItemTemplate="{StaticResource RecentGroupTemplate}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="DesktopFolderPane" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="0,3,4,12">
+                    <DockPanel Margin="0,0,0,9" LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="刷新" Style="{StaticResource OutlineButton}" Click="RefreshDesktopFolderClick" />
+                        <Button x:Name="DesktopFolderBack" DockPanel.Dock="Left" Style="{StaticResource OutlineButton}"
+                                Click="BackDesktopFolderClick" Margin="0,0,8,0" AutomationProperties.Name="返回">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Glyph="chevron-left" Width="14" Height="14" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                <TextBlock Text="返回" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button DockPanel.Dock="Left" Content="桌面" Style="{StaticResource QuietButton}" Click="HomeClick" />
+                        <TextBlock x:Name="DesktopFolderCrumb" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Foreground="{StaticResource Secondary}" />
+                    </DockPanel>
+                    <TextBlock x:Name="DesktopFolderTitle" Style="{StaticResource Heading}" Margin="0,3,0,3" />
+                    <TextBlock x:Name="DesktopFolderStatus" Style="{StaticResource Muted}" Margin="0,0,0,10" />
+                    <ListBox x:Name="DesktopFolderTiles" ItemTemplate="{StaticResource DesktopTileTemplate}"
+                             ItemContainerStyle="{StaticResource DesktopTileItem}" Background="Transparent" BorderThickness="0"
+                             SelectionMode="Extended" SelectionChanged="ManagedSelectionChanged" MouseDoubleClick="DesktopTileDoubleClick"
+                             ContextMenuOpening="DesktopTileContextOpening" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="文件夹内容">
+                        <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><local:FluidTilePanel MinItemWidth="142" ItemHeight="108" Spacing="10" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    </ListBox>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid x:Name="RunningPane" Grid.Row="1" Visibility="Collapsed">
+                <ScrollViewer x:Name="RunningScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,3,6,14">
+                        <DockPanel Margin="0,0,0,12">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource OutlineButton}" Content="刷新" Click="RefreshRunningClick" />
+                            <TextBlock Text="运行中" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                        </DockPanel>
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="15,12">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="True">
+                                        <TextBlock x:Name="SystemCpuPercentText" DockPanel.Dock="Right" Text="--%"
+                                                   FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="CPU 占用" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                                            <TextBlock x:Name="SystemCpuDetailText" Text="正在采样处理器状态…" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Height="5" CornerRadius="2.5" Background="{StaticResource Track}" Margin="0,9,0,0" ClipToBounds="True">
+                                        <Border x:Name="SystemCpuBarFill" Background="{DynamicResource Accent}" CornerRadius="2.5"
+                                                HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="SystemCpuBarScale" ScaleX="0.02" />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="15,12">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="True">
+                                        <TextBlock x:Name="SystemMemPercentText" DockPanel.Dock="Right" Text="--%"
+                                                   FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource Ink}" VerticalAlignment="Center" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="内存占用" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
+                                            <TextBlock x:Name="SystemMemDetailText" Text="正在读取内存状态…" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Height="5" CornerRadius="2.5" Background="{StaticResource Track}" Margin="0,9,0,0" ClipToBounds="True">
+                                        <Border x:Name="SystemMemBarFill" Background="{DynamicResource Accent}" CornerRadius="2.5"
+                                                HorizontalAlignment="Stretch" RenderTransformOrigin="0,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="SystemMemBarScale" ScaleX="0.02" />
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                        <Border CornerRadius="9" Padding="2" Background="{StaticResource Segment}" Margin="0,0,8,0"
+                                                local:SegmentedSlider.IsEnabled="True">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="HeatmapWeekButton" Style="{StaticResource FilterButton}"
+                                                        MinWidth="52" MinHeight="26" Padding="9,3" Content="7 天"
+                                                        Click="HeatmapRangeClick" />
+                                                <Button x:Name="HeatmapMonthButton" Style="{StaticResource FilterButton}"
+                                                        MinWidth="52" MinHeight="26" Padding="9,3" Content="月度"
+                                                        Click="HeatmapRangeClick" />
+                                                <Button x:Name="HeatmapYearButton" Style="{StaticResource FilterButton}"
+                                                        MinWidth="52" MinHeight="26" Padding="9,3" Content="年度"
+                                                        Click="HeatmapRangeClick" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                                                local:SegmentedSlider.IsEnabled="True">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button x:Name="HeatmapDurationButton" Style="{StaticResource FilterButton}"
+                                                        MinWidth="54" MinHeight="26" Padding="10,3" Content="时长" Tag="Active"
+                                                        Click="HeatmapMetricClick" />
+                                                <Button x:Name="HeatmapAppsButton" Style="{StaticResource FilterButton}"
+                                                        MinWidth="54" MinHeight="26" Padding="10,3" Content="软件数"
+                                                        Click="HeatmapMetricClick" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="运行时间热力图" FontSize="14" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="HeatmapSubtitle" Text="最近 30 天的每日活跃运行时长" Style="{StaticResource Muted}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <local:RuntimeHeatmapView x:Name="RunningHeatmap" />
+                                <DockPanel Margin="0,8,0,0" LastChildFill="True">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="少" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,5,0" />
+                                        <Border Width="11" Height="11" CornerRadius="2.5" Background="{StaticResource Heatmap0}" Margin="1.5,0" />
+                                        <Border Width="11" Height="11" CornerRadius="2.5" Background="{DynamicResource Heatmap1}" Margin="1.5,0" />
+                                        <Border Width="11" Height="11" CornerRadius="2.5" Background="{DynamicResource Heatmap2}" Margin="1.5,0" />
+                                        <Border Width="11" Height="11" CornerRadius="2.5" Background="{DynamicResource Heatmap3}" Margin="1.5,0" />
+                                        <Border Width="11" Height="11" CornerRadius="2.5" Background="{DynamicResource Heatmap4}" Margin="1.5,0" />
+                                        <TextBlock Text="多" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="HeatmapSummary" Style="{StaticResource Muted}" FontSize="11.5" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <DockPanel Margin="0,0,0,12" LastChildFill="True">
+                            <TextBlock DockPanel.Dock="Right" Text="按运行时间从长到短" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <Border HorizontalAlignment="Left" CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                                    local:SegmentedSlider.IsEnabled="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="RunningAllFilter" Style="{StaticResource FilterButton}" Content="全部" Tag="Active" Click="RunningFilterClick" />
+                                    <Button x:Name="RunningActiveFilter" Style="{StaticResource FilterButton}" Content="运行中" Click="RunningFilterClick" />
+                                    <Button x:Name="RunningMinimizedFilter" Style="{StaticResource FilterButton}" Content="最小化" Click="RunningFilterClick" />
+                                    <Button x:Name="RunningTrayFilter" Style="{StaticResource FilterButton}" Content="托盘" Click="RunningFilterClick" />
+                                </StackPanel>
+                            </Border>
+                        </DockPanel>
+
+                        <ItemsControl x:Name="RunningList" ItemTemplate="{StaticResource RunningCardTemplate}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:FluidTilePanel MinItemWidth="248" ItemHeight="138" Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Border x:Name="RunningEmpty" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                MaxWidth="420" Margin="16" Style="{StaticResource EmptyPanel}">
+                            <StackPanel>
+                                <local:SvgIcon Glyph="pulse" Style="{StaticResource EmptyPanelIcon}" />
+                                <TextBlock x:Name="RunningEmptyTitle" Style="{StaticResource EmptyPanelText}" />
+                                <TextBlock x:Name="RunningEmptyDetail" Style="{StaticResource EmptyPanelDetail}" />
+                                <Button Style="{StaticResource OutlineButton}" Content="刷新" Click="RefreshRunningClick"
+                                        HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+                <Border x:Name="RunningEndConfirmation" Visibility="Collapsed" Style="{StaticResource EmptyPanel}"
+                        Background="{StaticResource Paper}" VerticalAlignment="Bottom" Margin="0,0,6,6" Padding="12,8">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                            <Button x:Name="CancelRunningEndButton" Style="{StaticResource QuietButton}" Content="取消"
+                                    AutomationProperties.HelpText="{Binding Text, ElementName=RunningEndMessage}" Click="CancelRunningEndClick" />
+                            <Button Style="{StaticResource OutlineButton}" Content="确认结束" Click="ConfirmRunningEndClick" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="RunningEndMessage" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="结束程序可能导致尚未保存的更改丢失。" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <ScrollViewer x:Name="FavoritesPane" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="0,3,4,10">
+                    <StackPanel x:Name="Breadcrumb" Orientation="Horizontal">
+                        <Button Content="收藏夹" Style="{StaticResource QuietButton}" Padding="0" MinHeight="28"
+                                Foreground="{StaticResource Secondary}" Click="FavoritesClick" />
+                        <TextBlock Text="›" VerticalAlignment="Center" Margin="7,0" Foreground="{StaticResource Secondary}" />
+                        <TextBlock x:Name="CrumbTitle" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <DockPanel Margin="0,6,0,11" LastChildFill="True">
+                        <Button x:Name="FavoritesAction" DockPanel.Dock="Right" Style="{StaticResource OutlineButton}"
+                                VerticalAlignment="Center" Click="FavoritesActionClick" />
+                        <StackPanel>
+                            <TextBlock x:Name="FavoritesTitle" Style="{StaticResource Heading}" FontSize="24" />
+                            <TextBlock x:Name="FavoritesCount" Style="{StaticResource Muted}" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl x:Name="FavoriteTiles" ItemTemplate="{StaticResource FavoriteTileTemplate}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:FluidTilePanel MinItemWidth="150" ItemHeight="120" Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <TextBlock x:Name="FavoriteEmpty" Text="此收藏夹还没有内容。可在搜索结果中选择「收藏到…」。"
+                               Style="{StaticResource Muted}" Margin="0,6,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid x:Name="RecentPane" Grid.Row="1" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,3,0,10">
+                    <TextBlock Text="最近打开" Style="{StaticResource Heading}" Margin="0,0,0,10" />
+                    <Border HorizontalAlignment="Left" CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                            local:SegmentedSlider.IsEnabled="True">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="RecentSoftware" Style="{StaticResource FilterButton}" Content="软件 0" Click="RecentFilterClick" />
+                            <Button x:Name="RecentDocuments" Style="{StaticResource FilterButton}" Content="文档 0" Click="RecentFilterClick" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <Border Grid.Row="1" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                    <Grid>
+                        <ScrollViewer x:Name="RecentScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl x:Name="RecentPageList" ItemTemplate="{StaticResource RecentTemplate}" />
+                        </ScrollViewer>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16" IsHitTestVisible="False">
+                            <Border Width="58" Height="58" CornerRadius="16" Background="{StaticResource Background}"
+                                    BorderBrush="{StaticResource Border}" BorderThickness="1" HorizontalAlignment="Center"
+                                    Visibility="{Binding Visibility, ElementName=RecentPageEmpty}">
+                                <local:SvgIcon Glyph="recent" Width="24" Height="24" Foreground="{StaticResource Secondary}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock x:Name="RecentPageEmpty" Style="{StaticResource Muted}" TextAlignment="Center" Margin="0,12,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <ScrollViewer x:Name="DownloadsPane" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Background="Transparent"
+                          ContextMenuOpening="DownloadsPaneContextOpening" Visibility="Collapsed">
+                <ScrollViewer.ContextMenu><ContextMenu /></ScrollViewer.ContextMenu>
+                <StackPanel Margin="0,3,6,14" Background="Transparent">
+                    <DockPanel Margin="0,0,0,12" LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="打开文件夹" Style="{StaticResource OutlineButton}"
+                                Margin="8,0,0,0" Click="OpenDownloadsInExplorerClick" />
+                        <Button DockPanel.Dock="Right" Content="刷新" Style="{StaticResource OutlineButton}"
+                                Margin="8,0,0,0" Click="RefreshDownloadsClick" />
+                        <Button x:Name="DownloadsBack" DockPanel.Dock="Left" Style="{StaticResource OutlineButton}"
+                                Click="BackDownloadsFolderClick" Margin="0,0,8,0" Visibility="Collapsed"
+                                AutomationProperties.Name="返回上一级">
+                            <StackPanel Orientation="Horizontal">
+                                <local:SvgIcon Glyph="chevron-left" Width="14" Height="14" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                <TextBlock Text="返回" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="DownloadsCount" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Downloads" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="DownloadsCrumb" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                       Foreground="{StaticResource Secondary}" Margin="4,2,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ListBox x:Name="DownloadsTiles" ItemTemplate="{StaticResource DesktopTileTemplate}"
+                             ItemContainerStyle="{StaticResource DesktopTileItem}" Background="Transparent" BorderThickness="0"
+                             SelectionMode="Extended" SelectionChanged="ManagedSelectionChanged" MouseDoubleClick="DownloadsTileDoubleClick"
+                             ContextMenuOpening="DownloadsTileContextOpening" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Downloads 文件">
+                        <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                        <ListBox.ItemsPanel><ItemsPanelTemplate><local:FluidTilePanel MinItemWidth="142" ItemHeight="108" Spacing="10" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                    </ListBox>
+                    <Border x:Name="DownloadsEmpty" Style="{StaticResource EmptyPanel}" Visibility="Collapsed">
+                        <StackPanel>
+                            <local:SvgIcon Glyph="download" Style="{StaticResource EmptyPanelIcon}" />
+                            <TextBlock x:Name="DownloadsEmptyTitle" Text="Downloads 里暂无文件" Style="{StaticResource EmptyPanelText}" />
+                            <TextBlock x:Name="DownloadsEmptyDetail" Text="下载的新文件会自动显示在这里，可右键或按 Delete 删除。" Style="{StaticResource EmptyPanelDetail}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="RecordingsPane" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+                <StackPanel Margin="0,3,6,14">
+                    <DockPanel Margin="0,0,0,12" LastChildFill="True">
+                        <Button DockPanel.Dock="Right" Content="打开文件夹" Style="{StaticResource OutlineButton}"
+                                Margin="8,0,0,0" Click="OpenRecordingsFolderClick" />
+                        <Button DockPanel.Dock="Right" Content="刷新" Style="{StaticResource OutlineButton}"
+                                Margin="8,0,0,0" Click="RefreshRecordingsClick" />
+                        <Button x:Name="RecordingsToggleButton" DockPanel.Dock="Right" Content="开始录屏"
+                                Style="{StaticResource RecordActionButton}" Height="34" Padding="14,0"
+                                Margin="8,0,0,0" Click="RecordingsToggleClick" />
+                        <TextBlock x:Name="RecordingsCount" DockPanel.Dock="Right" Style="{StaticResource Muted}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="录屏" Style="{StaticResource Heading}" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                            BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                        <Grid>
+                            <ListBox x:Name="RecordingsList" ItemTemplate="{StaticResource DesktopListTemplate}"
+                                     ItemContainerStyle="{StaticResource DesktopListItem}" Background="Transparent" BorderThickness="0"
+                                     SelectionMode="Extended" SelectionChanged="ManagedSelectionChanged"
+                                     MouseDoubleClick="RecordingDoubleClick" ContextMenuOpening="RecordingContextOpening"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     AutomationProperties.Name="录屏列表">
+                                <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                            </ListBox>
+                            <Border x:Name="RecordingsEmpty" Style="{StaticResource EmptyPanel}" BorderThickness="0"
+                                    Margin="16" Visibility="Collapsed">
+                                <StackPanel>
+                                    <local:SvgIcon Glyph="video" Style="{StaticResource EmptyPanelIcon}" />
+                                    <TextBlock Text="还没有录屏文件" Style="{StaticResource EmptyPanelText}" />
+                                    <TextBlock Text="点击右上角「开始录屏」，或从极速搜索框、悬浮球启动全屏或区域录屏。" Style="{StaticResource EmptyPanelDetail}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid x:Name="SettingsPane" Grid.Row="1" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,3,6,12">
+                    <TextBlock Text="设置" Style="{StaticResource Heading}" Margin="0,0,0,10" />
+                    <Border HorizontalAlignment="Left" CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                            local:SegmentedSlider.IsEnabled="True">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="SettingsTabQuick" Style="{StaticResource FilterButton}" MinWidth="88"
+                                    Content="快捷与唤起" Tag="Active" Click="SettingsTabClick" />
+                            <Button x:Name="SettingsTabDesktop" Style="{StaticResource FilterButton}" MinWidth="88"
+                                    Content="桌面与整理" Click="SettingsTabClick" />
+                            <Button x:Name="SettingsTabAppearance" Style="{StaticResource FilterButton}" MinWidth="88"
+                                    Content="外观与主题" Click="SettingsTabClick" />
+                            <Button x:Name="SettingsTabSystem" Style="{StaticResource FilterButton}" MinWidth="88"
+                                    Content="系统与关于" Click="SettingsTabClick" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <ScrollViewer x:Name="SettingsScroll" Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="0,0,6,14">
+                        <!-- 1. 快捷与唤起 -->
+                        <StackPanel x:Name="SettingsQuickSection">
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="True">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="截图历史" Style="{StaticResource OutlineButton}"
+                                                    MinHeight="30" Padding="10,4" FontSize="12" Margin="0,0,6,0"
+                                                    Click="OpenScreenshotHistoryClick" />
+                                            <Button Content="立即体验搜索框" Style="{StaticResource OutlineButton}"
+                                                    MinHeight="30" Padding="10,4" FontSize="12"
+                                                    Click="TrySpotlightClick" />
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <TextBlock Text="快捷键与唤起方式" FontWeight="SemiBold" />
+                                            <TextBlock Text="支持主窗口、悬浮球、全局搜索与截图贴图快捷键；点击快捷键框后按下组合键即可录制。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="唤起极速搜索框" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="屏幕中上方弹出纯搜索条，输入即展开结果，失焦或 Esc 自动收起。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button x:Name="SpotlightHotkeyButton" Style="{StaticResource OutlineButton}"
+                                                    MinWidth="136" Height="34" FontFamily="Consolas" FontSize="12.5"
+                                                    Click="BeginRecordSpotlightHotkey" ToolTip="点击后按下新的快捷键组合" />
+                                            <Button x:Name="ClearSpotlightHotkeyButton" Content="清空" Style="{StaticResource QuietButton}"
+                                                    Height="34" Margin="6,0,0,0" Click="ClearSpotlightHotkeyClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Height="1" Background="{StaticResource Divider}" Margin="0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="唤起 / 隐藏主窗口" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="任意界面下快速切回或收起 DesktopQuery 主界面。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button x:Name="MainWindowHotkeyButton" Style="{StaticResource OutlineButton}"
+                                                    MinWidth="136" Height="34" FontFamily="Consolas" FontSize="12.5"
+                                                    Click="BeginRecordMainWindowHotkey" ToolTip="点击后按下新的快捷键组合" />
+                                            <Button x:Name="ClearMainWindowHotkeyButton" Content="清空" Style="{StaticResource QuietButton}"
+                                                    Height="34" Margin="6,0,0,0" Click="ClearMainWindowHotkeyClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Height="1" Background="{StaticResource Divider}" Margin="0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="智能截图" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="随时一键进入智能截图标注与离线 OCR 识字（也可按住 Ctrl 拖动悬浮球）。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button x:Name="ScreenshotHotkeyButton" Style="{StaticResource OutlineButton}"
+                                                    MinWidth="136" Height="34" FontFamily="Consolas" FontSize="12.5"
+                                                    Click="BeginRecordScreenshotHotkey" ToolTip="点击后按下新的快捷键组合" />
+                                            <Button x:Name="ClearScreenshotHotkeyButton" Content="清空" Style="{StaticResource QuietButton}"
+                                                    Height="34" Margin="6,0,0,0" Click="ClearScreenshotHotkeyClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Height="1" Background="{StaticResource Divider}" Margin="0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="隐藏 / 恢复全部贴图" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="一键临时收起桌面上的全部悬浮贴图，再按一次原位恢复。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button x:Name="TogglePinsHotkeyButton" Style="{StaticResource OutlineButton}"
+                                                    MinWidth="136" Height="34" FontFamily="Consolas" FontSize="12.5"
+                                                    Click="BeginRecordTogglePinsHotkey" ToolTip="点击后按下新的快捷键组合" />
+                                            <Button x:Name="ClearTogglePinsHotkeyButton" Content="清空" Style="{StaticResource QuietButton}"
+                                                    Height="34" Margin="6,0,0,0" Click="ClearTogglePinsHotkeyClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Border Height="1" Background="{StaticResource Divider}" Margin="0,12" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="剪贴板历史浮窗" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="光标附近秒弹历史复制记录（文本/图片/文件），支持拼音搜索、置顶与回车一键粘贴。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Button Content="打开" Style="{StaticResource OutlineButton}"
+                                                    Height="34" Padding="10,0" Margin="0,0,6,0" Click="OpenClipboardHistoryClick" />
+                                            <Button x:Name="ClipboardHotkeyButton" Style="{StaticResource OutlineButton}"
+                                                    MinWidth="136" Height="34" FontFamily="Consolas" FontSize="12.5"
+                                                    Click="BeginRecordClipboardHotkey" ToolTip="点击后按下新的快捷键组合" />
+                                            <Button x:Name="ClearClipboardHotkeyButton" Content="清空" Style="{StaticResource QuietButton}"
+                                                    Height="34" Margin="6,0,0,0" Click="ClearClipboardHotkeyClick" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="HotkeyConflictText" Style="{StaticResource Muted}" Foreground="#D64545"
+                                               TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="True">
+                                        <Button DockPanel.Dock="Right" Content="添加应用…" Style="{StaticResource OutlineButton}"
+                                                MinHeight="30" Padding="10,4" FontSize="12" VerticalAlignment="Center"
+                                                Click="AddSpotlightShortcutClick" />
+                                        <StackPanel>
+                                            <TextBlock Text="极速搜索框快捷方式" FontWeight="SemiBold" />
+                                            <TextBlock Text="显示在极速搜索框上方，一键启动常用软件或文件；可从下方收藏夹直接勾选，或手动添加。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <WrapPanel x:Name="SpotlightSelectedShortcuts" Margin="0,10,0,0" />
+                                    <TextBlock x:Name="SpotlightShortcutsEmpty" Text="暂未添加快捷方式，添加后会在极速搜索框顶部显示。"
+                                               Style="{StaticResource Muted}" Margin="0,8,0,0" Visibility="Collapsed" />
+                                    <Border x:Name="SpotlightFavDivider" Height="1" Background="{StaticResource Divider}" Margin="0,12,0,10" />
+                                    <TextBlock x:Name="SpotlightFavHeading" Text="从收藏夹快速勾选" Style="{StaticResource Muted}" Margin="0,0,0,6" />
+                                    <WrapPanel x:Name="SpotlightFavoriteChoices" />
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="快捷面板收藏夹" FontWeight="SemiBold" />
+                                    <TextBlock Text="选择显示在悬浮球快捷面板顶部的收藏夹，点击即可快速切换查看。"
+                                               Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <WrapPanel x:Name="QuickPanelFolderSettings" Margin="0,10,0,0" />
+                                    <TextBlock x:Name="QuickPanelFolderEmpty" Text="暂无收藏夹，请先在左侧创建收藏夹。"
+                                               Style="{StaticResource Muted}" Margin="0,8,0,0" Visibility="Collapsed" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 2. 桌面与整理 -->
+                        <StackPanel x:Name="SettingsDesktopSection" Visibility="Collapsed">
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="DesktopIconCountLabel" Text="桌面收起时显示的图标数" FontWeight="SemiBold" />
+                                        <TextBlock Text="保存后首页会按此数量收起，展开可查看全部。" Style="{StaticResource Muted}"
+                                                   TextWrapping="Wrap" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="9,0,0,0">
+                                        <Border Style="{StaticResource SettingsField}">
+                                            <TextBox x:Name="DesktopIconCountInput" Background="Transparent"
+                                                     BorderThickness="0" Padding="8,6" VerticalContentAlignment="Center"
+                                                     AutomationProperties.LabeledBy="{Binding ElementName=DesktopIconCountLabel}"
+                                                     PreviewKeyDown="DesktopIconCountKeyDown" />
+                                        </Border>
+                                        <Button Content="保存" Style="{StaticResource OutlineButton}" Margin="8,0,0,0"
+                                                Click="SaveDesktopIconCountClick" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="配置" Style="{StaticResource OutlineButton}"
+                                            VerticalAlignment="Center" Margin="9,0,0,0" Click="EditClassificationRulesClick" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="归类" FontWeight="SemiBold" />
+                                        <TextBlock Text="配置 DeepSeek API Key 后，可根据文件名自动智能分类到桌面文件夹；也支持本地关键词规则。" Style="{StaticResource Muted}"
+                                                   TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        <TextBlock x:Name="ClassificationRuleSummary" Style="{StaticResource Muted}"
+                                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <DockPanel LastChildFill="True">
+                                    <Border DockPanel.Dock="Right" CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                                            VerticalAlignment="Center" Margin="12,0,0,0" local:SegmentedSlider.IsEnabled="True">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="SettingsSearchAndButton" Style="{StaticResource FilterButton}"
+                                                    MinWidth="84" MinHeight="28" Padding="10,4" Content="AND（全部）"
+                                                    Click="SettingsSearchModeClick" />
+                                            <Button x:Name="SettingsSearchOrButton" Style="{StaticResource FilterButton}"
+                                                    MinWidth="84" MinHeight="28" Padding="10,4" Content="OR（任意）"
+                                                    Click="SettingsSearchModeClick" />
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="多关键词空格搜索模式" FontWeight="SemiBold" />
+                                        <TextBlock Text="输入多个空格分隔关键词时：AND 要求全部词同时命中（先输入词为前提）；OR 匹配任意词即可。"
+                                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <DockPanel LastChildFill="True">
+                                    <Border DockPanel.Dock="Right" CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                                            VerticalAlignment="Center" Margin="12,0,0,0" local:SegmentedSlider.IsEnabled="True">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button x:Name="SettingsHeatmapWeekButton" Style="{StaticResource FilterButton}"
+                                                    MinWidth="60" MinHeight="28" Padding="10,4" Content="近 7 天"
+                                                    Click="SettingsHeatmapRangeClick" />
+                                            <Button x:Name="SettingsHeatmapMonthButton" Style="{StaticResource FilterButton}"
+                                                    MinWidth="60" MinHeight="28" Padding="10,4" Content="月度"
+                                                    Click="SettingsHeatmapRangeClick" />
+                                            <Button x:Name="SettingsHeatmapYearButton" Style="{StaticResource FilterButton}"
+                                                    MinWidth="60" MinHeight="28" Padding="10,4" Content="年度"
+                                                    Click="SettingsHeatmapRangeClick" />
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="运行时间热力图周期" FontWeight="SemiBold" />
+                                        <TextBlock Text="设置「运行中」页面热力图的默认时间范围：近 7 天、月度（30 天）或年度（53 周）。"
+                                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 3. 外观与主题 -->
+                        <StackPanel x:Name="SettingsAppearanceSection" Visibility="Collapsed">
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="True">
+                                        <Button x:Name="ResetAccentButton" DockPanel.Dock="Right" Content="恢复默认"
+                                                Style="{StaticResource QuietButton}" MinHeight="28" Padding="10,2" FontSize="12"
+                                                VerticalAlignment="Center" />
+                                        <StackPanel>
+                                            <TextBlock Text="主题色" FontWeight="SemiBold" />
+                                            <TextBlock Text="调整界面强调色与悬浮球颜色，卡片底色默认随主题色自动搭配。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <WrapPanel Margin="0,12,0,0">
+                                        <StackPanel x:Name="AccentColorPalette" Orientation="Horizontal" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CurrentAccentColor" Style="{StaticResource Muted}" FontFamily="Consolas"
+                                                   VerticalAlignment="Center" Margin="8,0,8,0" />
+                                    </WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                        <Border Width="220" Height="132" CornerRadius="10" BorderBrush="{StaticResource Border}"
+                                                BorderThickness="1" ClipToBounds="True" Cursor="Cross">
+                                            <Grid x:Name="ColorPickerSurface" Background="Transparent">
+                                                <Rectangle x:Name="ColorPickerHueBase" Fill="#564FE3" />
+                                                <Rectangle>
+                                                    <Rectangle.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="#FFFFFFFF" Offset="0" />
+                                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Rectangle.Fill>
+                                                </Rectangle>
+                                                <Rectangle>
+                                                    <Rectangle.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                            <GradientStop Color="#00000000" Offset="0" />
+                                                            <GradientStop Color="#FF000000" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Rectangle.Fill>
+                                                </Rectangle>
+                                                <Canvas IsHitTestVisible="False">
+                                                    <Ellipse x:Name="ColorPickerThumb" Width="14" Height="14" Stroke="White"
+                                                             StrokeThickness="2" Fill="Transparent">
+                                                        <Ellipse.Effect>
+                                                            <DropShadowEffect BlurRadius="3" ShadowDepth="0" Opacity=".65" />
+                                                        </Ellipse.Effect>
+                                                    </Ellipse>
+                                                </Canvas>
+                                            </Grid>
+                                        </Border>
+                                        <Border Width="18" Height="132" Margin="10,0,0,0" CornerRadius="9"
+                                                BorderBrush="{StaticResource Border}" BorderThickness="1" ClipToBounds="True"
+                                                Cursor="SizeNS">
+                                            <Grid x:Name="HueBarSurface">
+                                                <Rectangle>
+                                                    <Rectangle.Fill>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                            <GradientStop Color="#FF0000" Offset="0" />
+                                                            <GradientStop Color="#FFFF00" Offset="0.167" />
+                                                            <GradientStop Color="#00FF00" Offset="0.333" />
+                                                            <GradientStop Color="#00FFFF" Offset="0.5" />
+                                                            <GradientStop Color="#0000FF" Offset="0.667" />
+                                                            <GradientStop Color="#FF00FF" Offset="0.833" />
+                                                            <GradientStop Color="#FF0000" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Rectangle.Fill>
+                                                </Rectangle>
+                                                <Canvas IsHitTestVisible="False">
+                                                    <Border x:Name="HueThumb" Width="16" Height="6" CornerRadius="3"
+                                                            Background="White" BorderBrush="#80000000" BorderThickness="1" />
+                                                </Canvas>
+                                            </Grid>
+                                        </Border>
+                                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Width="34" Height="34" CornerRadius="9"
+                                                        Background="{DynamicResource Accent}"
+                                                        BorderBrush="{StaticResource Border}" BorderThickness="1" />
+                                                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="当前主题色" FontSize="12" FontWeight="SemiBold" />
+                                                    <TextBlock x:Name="AccentPreviewHex" Style="{StaticResource Muted}"
+                                                               FontFamily="Consolas" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                                <Border Style="{StaticResource SettingsField}">
+                                                    <TextBox x:Name="AccentColorInput" Background="Transparent" FontSize="13"
+                                                             BorderThickness="0" Padding="8,6" VerticalContentAlignment="Center"
+                                                             AutomationProperties.Name="自定义主题色" />
+                                                </Border>
+                                                <Button x:Name="ApplyAccentColorButton" Content="应用"
+                                                        Style="{StaticResource OutlineButton}" Height="34" Margin="8,0,0,0" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Border Height="1" Background="{StaticResource Divider}" Margin="0,16,0,14" />
+
+                                    <DockPanel LastChildFill="True">
+                                        <Button x:Name="CardFollowThemeButton" DockPanel.Dock="Right" Content="跟随主题"
+                                                Style="{StaticResource QuietButton}" MinHeight="28" Padding="10,2" FontSize="12"
+                                                VerticalAlignment="Center" />
+                                        <StackPanel>
+                                            <TextBlock Text="卡片底色" FontSize="13" FontWeight="SemiBold" />
+                                            <TextBlock Text="应用于桌面、收藏和运行中卡片，文字颜色自动适配；也可手动指定底色。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <StackPanel x:Name="CardColorPalette" Orientation="Horizontal" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CurrentCardColor" Style="{StaticResource Muted}" FontFamily="Consolas"
+                                                   VerticalAlignment="Center" Margin="8,0,8,0" />
+                                    </WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <TextBlock Text="自定义" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <Border Style="{StaticResource SettingsField}">
+                                            <TextBox x:Name="CardColorInput" Background="Transparent" FontSize="13"
+                                                     BorderThickness="0" Padding="8,6" VerticalContentAlignment="Center"
+                                                     AutomationProperties.Name="自定义卡片底色" />
+                                        </Border>
+                                        <Button x:Name="ApplyCardColorButton" Content="应用" Style="{StaticResource OutlineButton}"
+                                                Height="34" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 4. 系统与关于 -->
+                        <StackPanel x:Name="SettingsSystemSection" Visibility="Collapsed">
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14">
+                                <DockPanel LastChildFill="True">
+                                    <Button DockPanel.Dock="Right" Content="打开数据目录" Style="{StaticResource OutlineButton}"
+                                            VerticalAlignment="Center" Margin="12,0,0,0" Click="OpenDataFolderClick" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="DesktopQuery" FontWeight="SemiBold" FontSize="14" />
+                                            <TextBlock x:Name="AppVersionText" Text="" Style="{StaticResource Muted}"
+                                                       FontFamily="Consolas" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                        <TextBlock Text="收藏夹、个性化配置与全盘索引独立保存在本地数据目录中，覆盖更新版本时会自动保留。"
+                                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <DockPanel LastChildFill="True">
+                                    <Button x:Name="OptimizeStorageButton" DockPanel.Dock="Right" Content="一键优化"
+                                            Style="{StaticResource OutlineButton}" VerticalAlignment="Center"
+                                            Margin="12,0,0,0" Click="OptimizeStorageClick" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="索引与内存优化" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="StorageOptimizeStatusText"
+                                                   Text="清理旧版索引残留、压缩数据库与 WAL 日志并释放内存缓存（收藏夹与配置安全保留）。"
+                                                   Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <DockPanel LastChildFill="True">
+                                        <Button x:Name="CheckUpdateButton" DockPanel.Dock="Right" Content="检查更新" Style="{StaticResource OutlineButton}"
+                                                VerticalAlignment="Center" Margin="12,0,0,0" Click="CheckUpdateClick" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="在线检查更新与一键覆盖升级" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="UpdateStatusText" Text="支持标准 JSON 清单或 GitHub / Gitee Release API，发现新版后一键静默原地升级。"
+                                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel LastChildFill="True" Margin="0,10,0,0">
+                                        <Button DockPanel.Dock="Right" Content="保存地址" Style="{StaticResource QuietButton}"
+                                                Height="34" Margin="8,0,0,0" Click="SaveUpdateFeedClick" />
+                                        <TextBox x:Name="UpdateFeedUrlInput" Height="34" FontSize="12.5" VerticalContentAlignment="Center"
+                                                 ToolTip="填写 JSON 更新清单或 GitHub/Gitee Releases Latest API 地址" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                    BorderThickness="1" CornerRadius="14" Padding="16,14" Margin="0,10,0,0">
+                                <DockPanel LastChildFill="True">
+                                    <Button DockPanel.Dock="Right" Content="退出程序" Style="{StaticResource OutlineButton}"
+                                            VerticalAlignment="Center" Click="ExitAppClick" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="退出 DesktopQuery" FontWeight="SemiBold" />
+                                        <TextBlock Text="彻底关闭程序并释放全局快捷键与后台索引。" Style="{StaticResource Muted}"
+                                                   TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+
+            <Grid x:Name="SearchPane" Grid.Row="1" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,9">
+                    <DockPanel x:Name="CollectBanner" Visibility="Collapsed" Margin="0,0,0,5">
+                        <Button Style="{StaticResource QuietButton}" DockPanel.Dock="Right" Content="取消" Click="CancelCollect" />
+                        <TextBlock x:Name="CollectMessage" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </DockPanel>
+                    <WrapPanel>
+                        <Border CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                                local:SegmentedSlider.IsEnabled="True">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="AllFilter" Style="{StaticResource FilterButton}" Uid="All" Click="FilterClick" Content="全部" />
+                                <Button x:Name="DocumentFilter" Style="{StaticResource FilterButton}" Uid="Document" Click="FilterClick" Content="文档" />
+                                <Button x:Name="SoftwareFilter" Style="{StaticResource FilterButton}" Uid="Software" Click="FilterClick" Content="软件" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="SearchResultStats" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    </WrapPanel>
+                </StackPanel>
+                <Border Grid.Row="1" Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                        BorderThickness="1" CornerRadius="12" ClipToBounds="True">
+                    <Grid>
+                        <ListBox x:Name="SearchItems" BorderThickness="0" Background="Transparent" KeyboardNavigation.TabNavigation="Local"
+                                 SelectionMode="Extended" SelectionChanged="ManagedSelectionChanged"
+                                 ItemTemplate="{StaticResource SearchRowTemplate}" ItemContainerStyle="{StaticResource ResultItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                 VirtualizingPanel.VirtualizationMode="Recycling"
+                                 MouseDoubleClick="OpenSearchHit" ContextMenuOpening="SearchContextOpening"
+                                 AutomationProperties.Name="搜索结果">
+                            <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                        </ListBox>
+                        <Border x:Name="EmptyResults" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                                Style="{StaticResource EmptyPanel}" MaxWidth="420" Margin="16" Visibility="Collapsed">
+                            <StackPanel>
+                                <local:SvgIcon Glyph="search" Style="{StaticResource EmptyPanelIcon}" />
+                                <TextBlock x:Name="EmptyResultsTitle" Style="{StaticResource EmptyPanelText}"
+                                           TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock x:Name="EmptyResultsDetail" Style="{StaticResource EmptyPanelDetail}" />
+                                <Button x:Name="SearchFullDiskButton" Content="改为全盘搜索" Style="{StaticResource OutlineButton}"
+                                        Click="SearchFullDiskClick" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <ProgressBar x:Name="SearchProgress" Height="4" Margin="8,0" VerticalAlignment="Top" BorderThickness="0"
+                                     Foreground="{DynamicResource Accent}" Background="{DynamicResource AccentSoft}"
+                                     Visibility="Collapsed" IsHitTestVisible="False" Value="35"
+                                     AutomationProperties.Name="正在搜索" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Border x:Name="FileOperationBanner" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                    Margin="0,0,6,10" Padding="14,11" CornerRadius="12" Background="{StaticResource Paper}"
+                    BorderBrush="{DynamicResource Accent}" BorderThickness="1" Panel.ZIndex="25" Visibility="Collapsed">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity=".12" />
+                </Border.Effect>
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,7" LastChildFill="True">
+                        <TextBlock x:Name="FileOperationPercentText" DockPanel.Dock="Right" Text=""
+                                   FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0" />
+                        <TextBlock x:Name="FileOperationTitle" Text="正在移入回收站…" FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ProgressBar x:Name="FileOperationProgress" Height="5" BorderThickness="0" Minimum="0" Maximum="100"
+                                 IsIndeterminate="True" Foreground="{DynamicResource Accent}" Background="{StaticResource Track}" />
+                </StackPanel>
+            </Border>
+
+            <Grid Grid.Row="2" Margin="0,0,0,1" VerticalAlignment="Center">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid x:Name="ClassificationStatusLine" MinHeight="22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" Margin="1,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}"
+                               AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="ClassificationReasoningPreview" Style="{StaticResource QuietButton}"
+                            HorizontalAlignment="Left" MinHeight="22" Padding="0" Visibility="Collapsed"
+                            HorizontalContentAlignment="Stretch" MaxWidth="500" Click="ClassificationReasoningClick"
+                            AutomationProperties.Name="查看 DeepSeek 思考详情" ToolTip="查看 DeepSeek 思考详情">
+                        <DockPanel LastChildFill="True">
+                            <local:SvgIcon DockPanel.Dock="Right" Glyph="chevron-down" Width="11" Height="11"
+                                           Foreground="{StaticResource Secondary}" Margin="7,0,5,0" RenderTransformOrigin=".5,.5">
+                                <local:SvgIcon.RenderTransform>
+                                    <RotateTransform Angle="180" />
+                                </local:SvgIcon.RenderTransform>
+                            </local:SvgIcon>
+                            <TextBlock x:Name="ClassificationReasoningPreviewText" VerticalAlignment="Center"
+                                       Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Button>
+                    <Button x:Name="ClassificationReasoningHistory" Grid.Column="1" Content="思考详情"
+                            Style="{StaticResource QuietButton}" MinHeight="22" Padding="7,0"
+                            Foreground="{DynamicResource AccentInk}" Visibility="Collapsed" Click="ClassificationReasoningClick" />
+                </Grid>
+                <local:ClassificationParticleProgress x:Name="ClassificationProgress" Grid.Row="1" Height="15" Width="352"
+                                                      Margin="1,1,0,0" HorizontalAlignment="Left" ClipToBounds="True"
+                                                      AccentColor="{DynamicResource AccentColor}" IsHitTestVisible="False"
+                                                      Visibility="Collapsed" />
+                <Popup x:Name="ClassificationReasoningPopup" Placement="Top" VerticalOffset="-4" StaysOpen="False"
+                       PlacementTarget="{Binding ElementName=ClassificationStatusLine}" AllowsTransparency="True"
+                       Opened="ClassificationReasoningOpened">
+                    <Border Width="500" Padding="14,12" Margin="6,6,6,10" CornerRadius="12"
+                            Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="14" ShadowDepth="4" Opacity=".14" />
+                        </Border.Effect>
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,5">
+                                <Button DockPanel.Dock="Right" Content="关闭" Style="{StaticResource QuietButton}"
+                                        MinHeight="22" Padding="7,0" Click="ClassificationReasoningClick" />
+                                <TextBlock Text="DeepSeek 思考详情" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock x:Name="ClassificationReasoningState" Style="{StaticResource Muted}" Margin="0,0,0,9" />
+                            <TextBlock x:Name="ClassificationReasoningEmpty" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                            <TextBox x:Name="ClassificationReasoningText" IsReadOnly="True" AcceptsReturn="True"
+                                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="216" Padding="9,7" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,517 @@
+<Window x:Class="DesktopSearch.ClassificationRulesDialog" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopSearch"
+        Title="归类配置" Width="680" Height="690" MinWidth="520" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize"
+        Foreground="{StaticResource Ink}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <Window.Resources>
+        <Style x:Key="DialogPrimaryButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Background" Value="{DynamicResource Accent}" />
+            <Setter Property="Foreground" Value="{StaticResource Paper}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" CornerRadius="8" Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}" BorderThickness="1" BorderBrush="Transparent">
+                            <ContentPresenter RecognizesAccessKey="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentInk}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentInk}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource Paper}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value=".45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RuleListItem" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Padding" Value="16,14" />
+            <EventSetter Event="GotKeyboardFocus" Handler="RuleItemGotKeyboardFocus" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="RuleCard" CornerRadius="14" BorderThickness="1"
+                                BorderBrush="{StaticResource Border}" Background="{StaticResource Paper}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RuleCard" Property="Background" Value="{StaticResource Hover}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RuleCard" Property="Background" Value="{DynamicResource AccentSoft}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+            Padding="20" Margin="14" CornerRadius="16">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.18" Color="Black" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Margin="0,0,0,14">
+                <DockPanel LastChildFill="True" MouseLeftButtonDown="HeaderDragMove" Background="Transparent">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Width="30" Height="30" MinHeight="30"
+                            Padding="0" Margin="8,0,0,0" Click="CancelClick" ToolTip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+                        <local:SvgIcon Glyph="close" Width="15" Height="15" IsHitTestVisible="False" />
+                    </Button>
+                    <Button x:Name="AddRuleButton" DockPanel.Dock="Right" Content="新增规则" Style="{StaticResource OutlineButton}"
+                            Click="AddRuleClick" Height="32" MinHeight="32" VerticalAlignment="Top" Margin="8,0,0,0" Visibility="Collapsed" />
+                    <StackPanel>
+                        <TextBlock Text="归类" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="填入 DeepSeek API Key 即可根据文件名自动智能归类；也可配合本地关键词规则使用。"
+                                   TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- 归类目标位置（支持自定义到任意盘符或文件夹，默认桌面） -->
+                <Border Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}"
+                        BorderThickness="1" CornerRadius="11" Padding="12,9" Margin="0,12,0,0">
+                    <DockPanel LastChildFill="True">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                            <Button x:Name="ResetTargetRootButton" Content="恢复桌面" Style="{StaticResource QuietButton}"
+                                    Height="30" MinHeight="30" Padding="9,0" FontSize="12" Margin="0,0,4,0"
+                                    Click="ResetTargetRootClick" Visibility="Collapsed" />
+                            <Button Content="选择文件夹…" Style="{StaticResource OutlineButton}"
+                                    Height="30" MinHeight="30" Padding="11,0" FontSize="12"
+                                    Click="ChooseTargetRootClick" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="归类目标位置" FontWeight="SemiBold" FontSize="12.5" />
+                            <TextBlock x:Name="TargetRootPathText" Style="{StaticResource Muted}" FontSize="12"
+                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border HorizontalAlignment="Left" CornerRadius="9" Padding="2" Background="{StaticResource Segment}"
+                        Margin="0,10,0,0" local:SegmentedSlider.IsEnabled="True">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="DeepSeekTabButton" Style="{StaticResource FilterButton}" MinWidth="128"
+                                Content="DeepSeek 智能归类" Tag="Active" Click="SwitchTabClick" />
+                        <Button x:Name="LocalRulesTabButton" Style="{StaticResource FilterButton}" MinWidth="112"
+                                Content="本地关键词规则" Click="SwitchTabClick" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 1. DeepSeek 智能归类配置 -->
+            <ScrollViewer x:Name="DeepSeekPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,2,2,0">
+                    <Border Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}"
+                            BorderThickness="1" CornerRadius="12" Padding="16,14">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6" LastChildFill="True">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button x:Name="ToggleKeyButton" Content="显示" Style="{StaticResource QuietButton}"
+                                            MinHeight="26" Height="26" Padding="8,0" FontSize="12" Click="ToggleKeyClick" />
+                                    <Button Content="清空" Style="{StaticResource QuietButton}"
+                                            MinHeight="26" Height="26" Padding="8,0" FontSize="12" Margin="4,0,0,0" Click="ClearKeyClick" />
+                                </StackPanel>
+                                <TextBlock Text="DeepSeek API Key" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Border CornerRadius="8" Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                <Grid>
+                                    <PasswordBox x:Name="ApiKeyPasswordBox" Padding="10,8" BorderThickness="0" Background="Transparent"
+                                                 FontFamily="Consolas" FontSize="13" PasswordChanged="ApiKeyPasswordChanged" />
+                                    <TextBox x:Name="ApiKeyTextBox" Padding="10,8" BorderThickness="0" Background="Transparent"
+                                             FontFamily="Consolas" FontSize="13" Visibility="Collapsed" TextChanged="ApiKeyTextChanged" />
+                                    <TextBlock x:Name="ApiKeyHint" Text="输入你的 sk-xxxxxxxxxxxxxxxx（留空则回退本地关键词规则）"
+                                               Foreground="{StaticResource Secondary}" FontSize="12.5"
+                                               Margin="11,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                </Grid>
+                            </Border>
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.15*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="1.25*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <DockPanel Height="22" Margin="0,0,0,6" LastChildFill="True">
+                                        <TextBlock Text="接口地址（Base URL）" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <Border Height="36" CornerRadius="8" Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                        <TextBox x:Name="BaseUrlBox" Padding="10,0" BorderThickness="0" Background="Transparent"
+                                                 FontFamily="Consolas" FontSize="12.5" VerticalContentAlignment="Center" />
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <DockPanel Height="22" Margin="0,0,0,6" LastChildFill="True">
+                                        <Button x:Name="FetchModelsButton" DockPanel.Dock="Right" Content="拉取模型"
+                                                Style="{StaticResource QuietButton}" MinHeight="22" Height="22" Padding="7,0"
+                                                FontSize="11.5" Foreground="{DynamicResource Accent}" Click="FetchModelsClick" />
+                                        <TextBlock Text="模型名称" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <Border x:Name="ModelFieldBorder" Height="36" CornerRadius="8" Background="{StaticResource Paper}"
+                                            BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="ModelTextBox" Padding="10,0,4,0" BorderThickness="0" Background="Transparent"
+                                                     FontFamily="Consolas" FontSize="12.5" VerticalContentAlignment="Center"
+                                                     TextChanged="ModelTextChanged" />
+                                            <TextBlock x:Name="ModelHint" Text="留空或点击右上角拉取模型"
+                                                       Foreground="{StaticResource Secondary}" FontSize="12"
+                                                       Margin="11,0,4,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                            <Button x:Name="ModelDropdownButton" Grid.Column="1" Style="{StaticResource QuietButton}"
+                                                    Width="28" Height="28" MinHeight="28" Padding="0" Margin="0,0,3,0"
+                                                    Click="ToggleModelDropdownClick" ToolTip="展开模型列表">
+                                                <local:SvgIcon Glyph="chevron-down" Width="13" Height="13" Foreground="{StaticResource Secondary}"
+                                                               IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                                                    <local:SvgIcon.RenderTransform>
+                                                        <RotateTransform x:Name="ModelChevronRotate" Angle="0" />
+                                                    </local:SvgIcon.RenderTransform>
+                                                </local:SvgIcon>
+                                            </Button>
+                                            <Popup x:Name="ModelDropdownPopup" PlacementTarget="{Binding ElementName=ModelFieldBorder}"
+                                                   Placement="Bottom" VerticalOffset="4" StaysOpen="False"
+                                                   AllowsTransparency="True" PopupAnimation="Fade"
+                                                   Opened="ModelDropdownOpened" Closed="ModelDropdownClosed">
+                                                <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                                        BorderThickness="1" CornerRadius="12" Padding="4"
+                                                        Width="{Binding ActualWidth, ElementName=ModelFieldBorder}"
+                                                        Margin="6,2,6,10">
+                                                    <Border.Effect>
+                                                        <DropShadowEffect BlurRadius="14" ShadowDepth="4" Opacity=".14" />
+                                                    </Border.Effect>
+                                                    <Grid MaxHeight="210">
+                                                        <ListBox x:Name="ModelListBox" BorderThickness="0" Background="Transparent"
+                                                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                                 SelectionChanged="ModelListSelectionChanged">
+                                                            <ListBox.ItemContainerStyle>
+                                                                <Style TargetType="ListBoxItem">
+                                                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                                    <Setter Property="Template">
+                                                                        <Setter.Value>
+                                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                                <Border x:Name="ItemBg" CornerRadius="8" Padding="10,7" Margin="0,1"
+                                                                                        Background="Transparent" Cursor="Hand">
+                                                                                    <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="12.5"
+                                                                                               Foreground="{StaticResource Ink}" TextTrimming="CharacterEllipsis" />
+                                                                                </Border>
+                                                                                <ControlTemplate.Triggers>
+                                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                                        <Setter TargetName="ItemBg" Property="Background" Value="{StaticResource Hover}" />
+                                                                                    </Trigger>
+                                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                                        <Setter TargetName="ItemBg" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                                                    </Trigger>
+                                                                                </ControlTemplate.Triggers>
+                                                                            </ControlTemplate>
+                                                                        </Setter.Value>
+                                                                    </Setter>
+                                                                </Style>
+                                                            </ListBox.ItemContainerStyle>
+                                                        </ListBox>
+                                                        <TextBlock x:Name="ModelListEmpty" Text="暂无模型，请先点击「拉取模型」"
+                                                                   Style="{StaticResource Muted}" HorizontalAlignment="Center"
+                                                                   Margin="8,14" Visibility="Visible" />
+                                                    </Grid>
+                                                </Border>
+                                            </Popup>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="思考程度" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <Button x:Name="ThinkingSelector" Grid.Column="1" Style="{StaticResource OutlineButton}"
+                                        MinWidth="120" MinHeight="32" Padding="10,0" Click="ToggleThinkingPopupClick"
+                                        AutomationProperties.Name="选择 DeepSeek 思考程度">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="ThinkingCurrentText" VerticalAlignment="Center" />
+                                        <local:SvgIcon Glyph="chevron-down" Width="12" Height="12" Margin="8,0,0,0"
+                                                       Foreground="{StaticResource Secondary}" />
+                                    </StackPanel>
+                                </Button>
+                                <Popup x:Name="ThinkingPopup" Grid.Column="1" Placement="Top" VerticalOffset="-4"
+                                       PlacementTarget="{Binding ElementName=ThinkingSelector}" AllowsTransparency="True" StaysOpen="False">
+                                    <Border Width="276" Padding="12,10" Margin="6,6,6,10" CornerRadius="12"
+                                            Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                        <Border.Effect>
+                                            <DropShadowEffect BlurRadius="14" ShadowDepth="4" Opacity=".14" />
+                                        </Border.Effect>
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="恢复默认" Style="{StaticResource QuietButton}"
+                                                        MinHeight="22" Padding="5,0" Click="ResetThinkingClick" />
+                                                <TextBlock x:Name="ThinkingPopupLabel" Foreground="{DynamicResource AccentInk}"
+                                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                            <TextBlock x:Name="ThinkingDescription" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                                                       Margin="0,3,0,6" />
+                                            <Slider x:Name="ThinkingSlider" Minimum="0" Maximum="4" TickFrequency="1"
+                                                    SmallChange="1" LargeChange="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
+                                                    Height="28" AutomationProperties.Name="DeepSeek 思考程度">
+                                                <Slider.Template>
+                                                    <ControlTemplate TargetType="Slider">
+                                                        <Grid Background="Transparent">
+                                                            <local:ClassificationParticleProgress x:Name="ThinkingParticles" Height="26"
+                                                                                                  VerticalAlignment="Center" ClipToBounds="True"
+                                                                                                  IsHitTestVisible="False"
+                                                                                                  AccentColor="{DynamicResource AccentColor}"
+                                                                                                  EffortLevel="{TemplateBinding Value}" />
+                                                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                                                <Track.DecreaseRepeatButton>
+                                                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False">
+                                                                        <RepeatButton.Template>
+                                                                            <ControlTemplate TargetType="RepeatButton">
+                                                                                <Border Background="Transparent" Height="22" />
+                                                                            </ControlTemplate>
+                                                                        </RepeatButton.Template>
+                                                                    </RepeatButton>
+                                                                </Track.DecreaseRepeatButton>
+                                                                <Track.IncreaseRepeatButton>
+                                                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False">
+                                                                        <RepeatButton.Template>
+                                                                            <ControlTemplate TargetType="RepeatButton">
+                                                                                <Border Background="Transparent" Height="22" />
+                                                                            </ControlTemplate>
+                                                                        </RepeatButton.Template>
+                                                                    </RepeatButton>
+                                                                </Track.IncreaseRepeatButton>
+                                                                <Track.Thumb>
+                                                                    <Thumb Width="22" Height="22">
+                                                                        <Thumb.Template>
+                                                                            <ControlTemplate TargetType="Thumb">
+                                                                                <Grid>
+                                                                                    <Ellipse x:Name="Knob" Fill="{StaticResource Paper}"
+                                                                                             Stroke="{DynamicResource Accent}" StrokeThickness="1.4">
+                                                                                        <Ellipse.Effect>
+                                                                                            <DropShadowEffect BlurRadius="7" ShadowDepth="1" Opacity=".20" />
+                                                                                        </Ellipse.Effect>
+                                                                                    </Ellipse>
+                                                                                    <Ellipse Fill="{DynamicResource Accent}" Width="7" Height="7"
+                                                                                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                                </Grid>
+                                                                                <ControlTemplate.Triggers>
+                                                                                    <Trigger Property="IsDragging" Value="True">
+                                                                                        <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentSoft}" />
+                                                                                        <Setter TargetName="Knob" Property="StrokeThickness" Value="2" />
+                                                                                    </Trigger>
+                                                                                </ControlTemplate.Triggers>
+                                                                            </ControlTemplate>
+                                                                        </Thumb.Template>
+                                                                    </Thumb>
+                                                                </Track.Thumb>
+                                                            </Track>
+                                                        </Grid>
+                                                    </ControlTemplate>
+                                                </Slider.Template>
+                                            </Slider>
+                                            <UniformGrid x:Name="ThinkingScaleLabels" Columns="5" Margin="0,3,0,0">
+                                                <TextBlock Text="关闭" Style="{StaticResource Muted}" TextAlignment="Center" />
+                                                <TextBlock Text="轻度" Style="{StaticResource Muted}" TextAlignment="Center" />
+                                                <TextBlock Text="默认" Style="{StaticResource Muted}" TextAlignment="Center" />
+                                                <TextBlock Text="深度" Style="{StaticResource Muted}" TextAlignment="Center" />
+                                                <TextBlock Text="最强" Style="{StaticResource Muted}" TextAlignment="Center" />
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+
+                            <DockPanel Margin="0,14,0,0" LastChildFill="True">
+                                <Button x:Name="TestConnectionButton" DockPanel.Dock="Left" Content="测试连接"
+                                        Style="{StaticResource OutlineButton}" Height="32" MinHeight="32" Padding="12,0"
+                                        Click="TestConnectionClick" />
+                                <TextBlock x:Name="TestStatusText" Style="{StaticResource Muted}" Margin="12,0,0,0"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{StaticResource Inset}" BorderBrush="{StaticResource Border}"
+                            BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,12,0,0">
+                        <Border.Resources>
+                            <Style x:Key="PriorityOptionCard" TargetType="RadioButton">
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                                <Setter Property="Cursor" Value="Hand" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="RadioButton">
+                                            <Border x:Name="Card" CornerRadius="10" Padding="11,9"
+                                                    Background="{StaticResource Paper}"
+                                                    BorderBrush="{StaticResource Border}" BorderThickness="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border x:Name="RadioRing" Width="15" Height="15" CornerRadius="8"
+                                                            BorderBrush="{StaticResource Border}" BorderThickness="1.5"
+                                                            Background="{StaticResource Paper}" VerticalAlignment="Top" Margin="0,2,9,0">
+                                                        <Ellipse x:Name="RadioDot" Width="7" Height="7" Fill="{DynamicResource Accent}"
+                                                                 Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <ContentPresenter Grid.Column="1" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Card" Property="BorderBrush" Value="{StaticResource Track}" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Card" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                    <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                    <Setter TargetName="RadioRing" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                    <Setter TargetName="RadioDot" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </Border.Resources>
+                        <StackPanel>
+                            <TextBlock Text="智能归类策略" FontWeight="SemiBold" FontSize="12.5" Margin="0,0,0,5" />
+                            <TextBlock Text="只在使用「一键归类」时发送待分析文件名、相关候选路径及匹配词，不上传文件内容；确认预览后才执行移动。"
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap" />
+
+                            <Border Height="1" Background="{StaticResource Divider}" Margin="0,10,0,10" />
+
+                            <CheckBox x:Name="AllowCreateFolderToggle" Content="允许 Agent 自动新建文件夹"
+                                      FontWeight="Medium" Checked="AllowCreateFolderChanged" Unchecked="AllowCreateFolderChanged" />
+                            <TextBlock Text="找不到合适归类目录时，AI 可按文件名主题在桌面建议新建文件夹（确认移动时创建）。"
+                                       Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="24,3,0,0" />
+
+                            <StackPanel x:Name="FolderPriorityPanel" Margin="0,10,0,2" Visibility="Collapsed">
+                                <TextBlock Text="归类优先级" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource Secondary}" Margin="0,0,0,6" />
+                                <UniformGrid Columns="2">
+                                    <RadioButton x:Name="PriorityExistingRadio" GroupName="AgentFolderPriority"
+                                                 Style="{StaticResource PriorityOptionCard}" Margin="0,0,5,0" IsChecked="True">
+                                        <StackPanel>
+                                            <TextBlock Text="优先归入现有文件夹" FontWeight="SemiBold" FontSize="12.5" />
+                                            <TextBlock Text="尽量复用桌面已有目录，无匹配时再新建" Style="{StaticResource Muted}"
+                                                       FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="PriorityCreateRadio" GroupName="AgentFolderPriority"
+                                                 Style="{StaticResource PriorityOptionCard}" Margin="5,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="优先新建主题文件夹" FontWeight="SemiBold" FontSize="12.5" />
+                                            <TextBlock Text="按文件主题在桌面独立建夹，已有精准目录再归入" Style="{StaticResource Muted}"
+                                                       FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </UniformGrid>
+                            </StackPanel>
+
+                            <Border Height="1" Background="{StaticResource Divider}" Margin="0,10,0,10" />
+
+                            <CheckBox x:Name="ArchiveLearningToggle" Content="记住归档习惯" FontWeight="Medium" Margin="0,0,0,3" />
+                            <TextBlock x:Name="ArchiveMemorySummary" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="24,0,0,0" />
+
+                            <Border Height="1" Background="{StaticResource Divider}" Margin="0,10,0,10" />
+
+                            <DockPanel LastChildFill="True">
+                                <Border DockPanel.Dock="Right" Background="{StaticResource Segment}" CornerRadius="8" Padding="2"
+                                        VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="Retention3DaysButton" Content="3 天" Style="{StaticResource FilterButton}"
+                                                MinWidth="46" MinHeight="26" Padding="8,2" Click="RetentionDaysClick" />
+                                        <Button x:Name="Retention7DaysButton" Content="7 天" Style="{StaticResource FilterButton}"
+                                                MinWidth="46" MinHeight="26" Padding="8,2" Click="RetentionDaysClick" />
+                                        <Button x:Name="Retention30DaysButton" Content="30 天" Style="{StaticResource FilterButton}"
+                                                MinWidth="52" MinHeight="26" Padding="8,2" Click="RetentionDaysClick" />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="归类历史自动清理" FontWeight="Medium" />
+                                    <TextBlock Text="自动删除超过设定天数的归类记录（默认 3 天）" Style="{StaticResource Muted}"
+                                               FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 2. 本地关键词规则 -->
+            <Grid x:Name="LocalRulesPanel" Grid.Row="1" Visibility="Collapsed">
+                <ListBox x:Name="RulesList" AutomationProperties.Name="归类规则列表" Background="Transparent"
+                         BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource RuleListItem}"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Pixel">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,5">
+                                    <Button DockPanel.Dock="Right" Content="删除规则" Style="{StaticResource OutlineButton}"
+                                            Click="RemoveRuleClick" Height="34" />
+                                    <TextBlock Text="文件名关键词" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <TextBox Text="{Binding Keywords, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="文件名关键词" Padding="8,6"
+                                         BorderBrush="{StaticResource Border}" Foreground="{StaticResource Ink}" />
+                                <DockPanel Margin="0,7,0,5">
+                                    <Button DockPanel.Dock="Right" Content="选择文件夹" Style="{StaticResource OutlineButton}"
+                                            Click="ChooseFolderClick" Height="34" Margin="8,0,0,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="目标文件夹（归类目标位置下）" Style="{StaticResource Muted}" />
+                                        <TextBlock Text="{Binding Folder, TargetNullValue=请选择目标文件夹}"
+                                                   ToolTip="{Binding Folder}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <CheckBox Content="仅匹配图片" IsChecked="{Binding ImagesOnly, Mode=TwoWay}"
+                                          VerticalContentAlignment="Center" MinHeight="24" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="EmptyRulesHint" Text="当前没有本地规则。点击右上角「新增规则」添加，或直接使用 DeepSeek 智能归类。"
+                           Style="{StaticResource Muted}" VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center"
+                           IsHitTestVisible="False" />
+            </Grid>
+
+            <DockPanel Grid.Row="2" Margin="0,16,0,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="取消" IsCancel="True" Height="34" Style="{StaticResource OutlineButton}" />
+                    <Button Content="保存配置" IsDefault="True" Style="{StaticResource DialogPrimaryButton}"
+                            Click="SaveClick" Margin="8,0,0,0" />
+                </StackPanel>
+                <TextBlock x:Name="ErrorText" Style="{StaticResource Muted}" Foreground="#D64545"
+                           AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Grid>
+    </Border>
+</Window>

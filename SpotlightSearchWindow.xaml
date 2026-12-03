@@ -1,0 +1,263 @@
+<Window x:Class="DesktopSearch.SpotlightSearchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopSearch"
+        Title="DesktopQuery 极速搜索" Width="640" SizeToContent="Height" ResizeMode="NoResize"
+        Background="Transparent" AllowsTransparency="True" WindowStyle="None"
+        ShowInTaskbar="False" Topmost="True" WindowStartupLocation="Manual"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI" FontSize="14" Foreground="{StaticResource Ink}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="WindowKeyDown" PreviewMouseWheel="WindowMouseWheel" Deactivated="WindowDeactivated">
+    <Window.Resources>
+        <DataTemplate x:Key="SpotlightRowTemplate">
+            <Grid Margin="12,7" MinHeight="38">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="36" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <local:EntryIcon Entry="{Binding File}" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <local:MatchTitle Match="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding File.Location}" Style="{StaticResource Muted}" FontSize="11.5"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding File.Path}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding File.QuickMeta}" FontSize="11" Foreground="{StaticResource Secondary}"
+                               Opacity="0.82" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding File.QuickMeta}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Border VerticalAlignment="Center" Background="{StaticResource Inset}"
+                            BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6" Padding="7,2">
+                        <TextBlock Text="{Binding File.FileType}" FontSize="11" Foreground="{StaticResource Secondary}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+        <Style x:Key="SpotlightListItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding File.DisplayName}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="RowSurface" Background="Transparent" CornerRadius="10" Margin="6,1">
+                            <Grid>
+                                <Border x:Name="SelectionBar" Width="3" CornerRadius="1.5" HorizontalAlignment="Left"
+                                        Margin="0,8" Background="{DynamicResource Accent}" Visibility="Collapsed"
+                                        IsHitTestVisible="False" />
+                                <ContentPresenter x:Name="RowContent" HorizontalAlignment="Stretch">
+                                    <ContentPresenter.RenderTransform>
+                                        <TranslateTransform x:Name="RowSlide" X="0" />
+                                    </ContentPresenter.RenderTransform>
+                                </ContentPresenter>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowSurface" Property="Background" Value="{StaticResource Hover}" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="RowSlide" Storyboard.TargetProperty="X" To="3" Duration="0:0:0.11">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="RowSlide" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.13">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                <Setter TargetName="SelectionBar" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="SpotlightRoot" Margin="14" RenderTransformOrigin=".5,0">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="SpotlightScale" ScaleX="1" ScaleY="1" />
+                <TranslateTransform x:Name="SpotlightSlide" Y="0" />
+            </TransformGroup>
+        </Grid.RenderTransform>
+        <StackPanel>
+            <Grid x:Name="SpotlightDockHost" Margin="0,10,0,8" HorizontalAlignment="Stretch" Visibility="Collapsed">
+                <Border CornerRadius="16" Background="#ECEEF4" IsHitTestVisible="False" CacheMode="BitmapCache">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity=".15" />
+                    </Border.Effect>
+                </Border>
+                <local:SpotlightDockBackground IsHitTestVisible="False" />
+                <Border CornerRadius="16" Background="Transparent" BorderBrush="#40FFFFFF"
+                        BorderThickness="1" Padding="10,7">
+                    <StackPanel x:Name="SpotlightDockPanel" Orientation="Horizontal" HorizontalAlignment="Center"
+                                VerticalAlignment="Center" Background="Transparent" />
+                </Border>
+            </Grid>
+            <Grid>
+                <Border CornerRadius="16" Background="{StaticResource Paper}" IsHitTestVisible="False" CacheMode="BitmapCache">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="22" ShadowDepth="6" Opacity=".18" />
+                    </Border.Effect>
+                </Border>
+                <Border CornerRadius="16" Background="{StaticResource Paper}" BorderBrush="{DynamicResource Accent}"
+                        BorderThickness="1" ClipToBounds="True">
+            <StackPanel>
+                <Grid Height="56" Margin="16,0,12,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Background="Transparent" Margin="0,0,8,0"
+                          PreviewMouseLeftButtonDown="SearchInputMouseLeftButtonDown">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="SpotlightOpenMainIcon" Background="Transparent" ToolTip="双击打开主窗口">
+                            <local:SvgIcon Glyph="search" Width="19" Height="19" Foreground="{DynamicResource Accent}"
+                                           VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" />
+                        </Border>
+                        <!-- 选中的斜杠技能精致浅蓝胶囊（如 /翻译 ×、/计算 ×） -->
+                        <Border x:Name="SpotlightSkillPill" Grid.Column="1" Visibility="Collapsed"
+                                VerticalAlignment="Center" Margin="0,0,8,0" Padding="9,3.5,7,3.5"
+                                CornerRadius="8" Background="#EBF3FF" BorderBrush="#BFDBFE" BorderThickness="1" Cursor="Hand"
+                                ToolTip="点击或按 Backspace 退出当前技能"
+                                MouseLeftButtonUp="ClearActiveSkillClick">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="/" FontSize="12.5" FontWeight="SemiBold" Foreground="#60A5FA"
+                                           Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="SpotlightSkillPillText" Text="翻译" FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="#1D4ED8" VerticalAlignment="Center" />
+                                <TextBlock Text="×" FontSize="12" FontWeight="Medium" Foreground="#60A5FA"
+                                           Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                        <Grid Grid.Column="2">
+                            <TextBlock x:Name="SpotlightHint" Text=""
+                                       FontSize="15.5" Foreground="{StaticResource Secondary}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" />
+                            <TextBox x:Name="SpotlightQuery" FontSize="15.5" VerticalContentAlignment="Center"
+                                     Padding="0" BorderThickness="0" Background="Transparent" MaxLength="240"
+                                     Foreground="{StaticResource Ink}" TextChanged="QueryChanged"
+                                     AutomationProperties.Name="极速搜索" />
+                        </Grid>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox x:Name="SpotlightDownloadsToggle" Style="{StaticResource CompactSearchScopeSwitch}"
+                                  Margin="0,0,5,0" Content="Downloads" Click="DownloadsToggleClick"
+                                  AutomationProperties.Name="同时搜索 Downloads 文件夹" ToolTip="同时搜索 Downloads 文件夹" />
+                        <CheckBox x:Name="SpotlightFullDiskToggle" Style="{StaticResource CompactSearchScopeSwitch}"
+                                  Margin="0,0,5,0" Content="全盘" Click="FullDiskToggleClick"
+                                  AutomationProperties.Name="全盘搜索" ToolTip="全盘搜索" />
+                        <Button x:Name="SpotlightRecordButton" Style="{StaticResource RecordActionButton}"
+                                Height="28" Padding="8,0" FontSize="11.5" Content="录屏" Click="RecordToggleClick"
+                                AutomationProperties.Name="开始或停止录屏" ToolTip="开始或停止录屏（全屏 / 框选区域）" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock x:Name="SpotlightFolderScope" Style="{StaticResource Muted}" FontSize="12"
+                           Margin="16,0,12,10" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
+
+                <StackPanel x:Name="SpotlightResultsHost" Visibility="Collapsed">
+                    <Border Height="1" Background="{StaticResource Divider}" />
+                    <!-- 实时计算器 / 快捷翻译精致结果卡片 -->
+                    <Border x:Name="SpotlightUtilityCard" Visibility="Collapsed" Margin="12,10,12,10" Padding="15,12"
+                            CornerRadius="10" Background="#F8FAFC"
+                            BorderBrush="#E5EAF2" BorderThickness="1" Cursor="Hand"
+                            MouseLeftButtonUp="UtilityCardClick">
+                        <DockPanel LastChildFill="True">
+                            <Border DockPanel.Dock="Right" VerticalAlignment="Center" Background="White"
+                                    BorderBrush="#E2E6EE" BorderThickness="1" CornerRadius="7" Padding="10,4" Margin="12,0,0,0">
+                                <TextBlock x:Name="SpotlightUtilityAction" Text="Enter 复制" FontSize="11.5" Foreground="#2563EB" FontWeight="SemiBold" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="SpotlightUtilityBadge" FontSize="11.5" Foreground="#64748B" />
+                                <TextBlock x:Name="SpotlightUtilityResult" FontSize="16.5" FontWeight="SemiBold" Foreground="#0F172A"
+                                           TextWrapping="Wrap" LineHeight="24" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <!-- 斜杠技能与快捷命令列表（/ 前缀） -->
+                    <ListBox x:Name="SpotlightCommandItems" Visibility="Collapsed" MaxHeight="340" Padding="0,5"
+                             BorderThickness="0" Background="Transparent"
+                             ItemContainerStyle="{StaticResource SpotlightListItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             MouseLeftButtonUp="CommandRowClick">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="12,7" LastChildFill="True">
+                                    <Border DockPanel.Dock="Right" VerticalAlignment="Center" Background="{StaticResource Inset}"
+                                            BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6" Padding="7,2">
+                                        <TextBlock Text="{Binding BadgeText}" FontSize="11" Foreground="{StaticResource Secondary}" />
+                                    </Border>
+                                    <Border DockPanel.Dock="Left" VerticalAlignment="Center" Background="#EFF6FF"
+                                            BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="7,2" Margin="0,0,10,0">
+                                        <TextBlock Text="{Binding SlashName}" FontSize="12" FontWeight="SemiBold" Foreground="#2563EB" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource Ink}" />
+                                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,1,0,0" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ListBox x:Name="SpotlightItems" MaxHeight="396" Padding="0,5"
+                             BorderThickness="0" Background="Transparent"
+                             ItemTemplate="{StaticResource SpotlightRowTemplate}"
+                             ItemContainerStyle="{StaticResource SpotlightListItem}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             MouseDoubleClick="OpenRowDoubleClick" ContextMenuOpening="RowContextOpening"
+                             AutomationProperties.Name="极速搜索结果">
+                        <ListBox.ContextMenu><ContextMenu /></ListBox.ContextMenu>
+                    </ListBox>
+                    <TextBlock x:Name="SpotlightEmpty" Text="无匹配结果" Style="{StaticResource Muted}"
+                               HorizontalAlignment="Center" Margin="0,20" Visibility="Collapsed" />
+                    <Border Background="{StaticResource Inset}" BorderBrush="{StaticResource Divider}"
+                            BorderThickness="0,1,0,0" CornerRadius="0,0,15,15" Padding="14,7">
+                        <DockPanel LastChildFill="True">
+                            <Button x:Name="SpotlightOpenMainButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}"
+                                    MinHeight="24" Height="24" Padding="8,0" FontSize="12"
+                                    Foreground="{DynamicResource Accent}" Click="OpenMainClick">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="SpotlightOpenMainLabel" Text="在主窗口查看" VerticalAlignment="Center" />
+                                    <local:SvgIcon Glyph="arrow-up-right" Width="13" Height="13" Margin="3,0,0,0"
+                                                   VerticalAlignment="Center" IsHitTestVisible="False" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock x:Name="SpotlightStatus" Style="{StaticResource Muted}" FontSize="11.5"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Window>

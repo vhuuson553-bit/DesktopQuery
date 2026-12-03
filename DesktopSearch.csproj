@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>DesktopQuery</AssemblyName>
+    <ApplicationIcon>Assets\DesktopSearch.ico</ApplicationIcon>
+    <Product>DesktopQuery</Product>
+    <Description>搜索和收藏 Windows 桌面上的文档与软件</Description>
+    <Version>1.40.14</Version>
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" />
+  </ItemGroup>
+  <Target Name="PruneBundledOcrModelsOnPublish" AfterTargets="CopyModelsPublish">
+    <RemoveDir Directories="$(PublishDir)models" />
+  </Target>
+  <ItemGroup>
+    <Resource Include="Assets\NavigationIcons.svg" />
+    <Resource Include="Assets\DesktopSearch.ico" />
+    <Resource Include="Assets\DesktopSearch.png" />
+  </ItemGroup>
+</Project>

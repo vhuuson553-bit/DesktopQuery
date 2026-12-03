@@ -1,0 +1,108 @@
+<Window x:Class="DesktopSearch.ClassificationHistoryDialog" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopSearch"
+        Title="归类历史" Width="760" Height="520" MinWidth="560" MinHeight="380"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize"
+        Foreground="{StaticResource Ink}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI" FontSize="13" UseLayoutRounding="True">
+    <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}" BorderThickness="1"
+            Padding="20" Margin="14" CornerRadius="16">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.18" Color="Black" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel LastChildFill="True" MouseLeftButtonDown="HeaderDragMove" Background="Transparent" Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Width="30" Height="30" MinHeight="30"
+                        Padding="0" Click="CloseClick" ToolTip="关闭" AutomationProperties.Name="关闭" VerticalAlignment="Top">
+                    <local:SvgIcon Glyph="close" Width="15" Height="15" IsHitTestVisible="False" />
+                </Button>
+                <StackPanel>
+                    <TextBlock Text="归类历史" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="查看每次「一键归类」移动的文件记录，支持单文件或整批一键还原到桌面。"
+                               TextWrapping="Wrap" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border Grid.Row="1" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="14"
+                    Background="{StaticResource Inset}" ClipToBounds="True">
+                <Grid>
+                    <ScrollViewer x:Name="HistoryScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Padding="12">
+                        <ItemsControl x:Name="BatchList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Paper}" BorderBrush="{StaticResource Border}"
+                                            BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                                                <Button DockPanel.Dock="Right" Content="{Binding BatchButtonText}"
+                                                        Style="{StaticResource OutlineButton}" MinHeight="28" Padding="10,0"
+                                                        IsEnabled="{Binding CanRestoreBatch}"
+                                                        Click="RestoreBatchClick" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding TimeText}" FontWeight="SemiBold" FontSize="13.5" />
+                                                    <Border Background="{StaticResource Inset}" CornerRadius="5" Padding="6,2"
+                                                            Margin="8,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Muted}" FontSize="11.5" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <ItemsControl ItemsSource="{Binding Items}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                                                    <TextBlock Text="{Binding FileName}" FontWeight="Medium"
+                                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}" />
+                                                                    <TextBlock Text="{Binding MoveDetail}" Style="{StaticResource Muted}" FontSize="11.5"
+                                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                                                               ToolTip="{Binding TargetPath}" />
+                                                                </StackPanel>
+                                                                <Button Grid.Column="1" Content="{Binding ActionText}"
+                                                                        Style="{StaticResource OutlineButton}" MinHeight="28" Padding="10,0"
+                                                                        IsEnabled="{Binding CanRestore}" VerticalAlignment="Center"
+                                                                        Click="RestoreItemClick" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                        <local:SvgIcon Glyph="recent" Width="28" Height="28" Foreground="{StaticResource Secondary}"
+                                       HorizontalAlignment="Center" Margin="0,0,0,8" />
+                        <TextBlock Text="暂无归类历史" FontWeight="SemiBold" FontSize="14" HorizontalAlignment="Center" />
+                        <TextBlock Text="使用「一键归类」移动桌面文件后，记录会保存在这里并支持随时还原。"
+                                   Style="{StaticResource Muted}" Margin="0,4,0,0" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <DockPanel Grid.Row="2" Margin="0,14,0,0" LastChildFill="False">
+                <TextBlock x:Name="StatusText" Style="{StaticResource Muted}" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                <Button Content="关闭" Style="{StaticResource OutlineButton}" Height="34" MinWidth="84"
+                        IsCancel="True" Click="CloseClick" DockPanel.Dock="Right" />
+            </DockPanel>
+        </Grid>
+    </Border>
+</Window>

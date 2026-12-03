@@ -1,0 +1,20 @@
+<UserControl x:Class="DesktopSearch.EntryIcon"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:DesktopSearch"
+             Focusable="False" IsHitTestVisible="False">
+    <Viewbox Stretch="Uniform">
+        <Grid Width="48" Height="48">
+            <Path x:Name="FileShape" Data="M 10,4 L 29,4 L 40,15 L 40,42 Q 40,44 38,44 L 10,44 Q 8,44 8,42 L 8,6 Q 8,4 10,4 Z M 29,4 L 29,15 L 40,15"
+                  Fill="{DynamicResource AccentSoft}" Stroke="{DynamicResource Accent}" StrokeThickness="1.4" />
+            <Border x:Name="Badge" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="3,0,0,8"
+                    Width="34" Height="20" CornerRadius="4" Background="{DynamicResource Accent}">
+                <TextBlock x:Name="Caption" Foreground="White" FontSize="11" FontWeight="Bold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Text="文" />
+            </Border>
+            <local:SvgIcon x:Name="FolderShape" Glyph="folder" Width="39" Height="39" Visibility="Collapsed"
+                           Foreground="{StaticResource Secondary}" />
+            <Image x:Name="NativeIcon" Width="43" Height="43" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality" />
+        </Grid>
+    </Viewbox>
+</UserControl>
